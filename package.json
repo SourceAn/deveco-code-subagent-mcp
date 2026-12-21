@@ -1,0 +1,32 @@
+{
+  "name": "deveco-code-subagent-mcp",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Host-agnostic stdio MCP server that delegates one-shot tasks to a local DevEco Code ACP subagent",
+  "type": "module",
+  "license": "MIT",
+  "homepage": "https://github.com/SourceAn/deveco-code-subagent-mcp#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SourceAn/deveco-code-subagent-mcp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/SourceAn/deveco-code-subagent-mcp/issues"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "pnpm run build && node --test test/mcp-smoke.test.mjs",
+    "test:real": "pnpm run build && node test/real-deveco-smoke.mjs"
+  },
+  "dependencies": {
+    "@deepseek-ai/dsh-subagent-acp": "0.3.0-rc.2",
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "zod": "4.6.6"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "deveco-code-subagent-mcp",
+  "version": "0.2.0",
+  "description": "Expose local DevEco Code as an MCP subagent for any compatible Agent host.",
+  "license": "MIT",
+  "keywords": [
+    "deveco",
+    "subagent",
+    "acp",
+    "mcp",
+    "agent-plugins",
+    "developer tools"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "DevEco Subagent MCP",
+        "shortDescription": "DevEco Code as a local MCP subagent",
+        "longDescription": "A host-agnostic stdio MCP server that delegates one self-contained task to local DevEco Code through the Agent Client Protocol. Each call starts a fresh DevEco process and session, persists file changes in the chosen workspace, and returns only the final assistant text. Requires DevEco Code to be installed and signed in on the host machine. The default permission setting only answers ACP permission prompts; it is not a filesystem sandbox.",
+        "category": "Developer Tools",
+        "capabilities": [],
+        "logo": "./assets/icon.svg",
+        "composerIcon": "./assets/icon.svg",
+        "defaultPrompt": [
+          "用 DevEco 子智能体在这个工作区完成一个一次性任务",
+          "Use DevEco Subagent MCP to inspect this workspace and summarize what it finds"
+        ]
+      }
+    }
+  }
+}
