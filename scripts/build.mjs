@@ -5,6 +5,7 @@ import { build } from 'esbuild'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const outfile = path.join(root, 'dist', 'server.mjs')
+const wrapper = path.join(root, 'bin', 'deveco-mcp')
 
 const dshLlmAttributionShim = {
   name: 'dsh-llm-attribution-shim',
@@ -58,3 +59,4 @@ if (bundle.includes('createRequire(import.meta.url)')) {
   throw new Error('Bundle contains a runtime createRequire(import.meta.url) lookup')
 }
 await chmod(outfile, 0o755)
+await chmod(wrapper, 0o755)

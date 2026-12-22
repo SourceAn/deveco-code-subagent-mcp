@@ -3,7 +3,7 @@
   "mcpServers": {
     "deveco": {
       "type": "stdio",
-      "command": "node",
+      "command": "./bin/deveco-mcp",
       "args": [
         "${PLUGIN_ROOT}/dist/server.mjs"
       ]

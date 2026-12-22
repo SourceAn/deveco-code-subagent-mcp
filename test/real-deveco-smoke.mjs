@@ -31,7 +31,7 @@ transport.stderr?.on('data', (chunk) => {
 })
 
 const client = new Client(
-  { name: 'deveco-code-subagent-mcp-real-smoke', version: '0.2.0' },
+  { name: 'deveco-code-subagent-mcp-real-smoke', version: '0.2.1' },
   { capabilities: {} },
 )
 

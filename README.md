@@ -30,12 +30,13 @@ deveco acp
 ```text
 plugin.json
 mcp.json
+bin/deveco-mcp
 dist/server.mjs
 assets/icon.svg
 skills/deveco-subagent/SKILL.md
 ```
 
-`mcp.json` 默认使用 `node` 启动 `${PLUGIN_ROOT}/dist/server.mjs`。如果宿主 GUI 不继承终端的 `PATH`，可把 `command` 改为宿主可解析的 Node 绝对路径，或在打包前确认 `node` 可用。
+`mcp.json` 通过插件内可执行 wrapper `./bin/deveco-mcp` 启动 `${PLUGIN_ROOT}/dist/server.mjs`。wrapper 优先使用 `PATH` 中的 `node`，找不到时依次检查 `$HOME/.npm-global/bin/node`、`$HOME/.local/bin/node`、`/opt/homebrew/bin/node`、`/usr/local/bin/node` 和 `/usr/bin/node`，因此兼容 Codex Desktop 的受限 `PATH`，也不需要把 `command` 写成绝对路径。
 
 ### 其他 MCP 宿主
 
@@ -45,7 +46,7 @@ skills/deveco-subagent/SKILL.md
 {
   "mcpServers": {
     "deveco": {
-      "command": "/absolute/path/to/node",
+      "command": "/absolute/path/to/deveco-code-subagent-mcp/bin/deveco-mcp",
       "args": ["/absolute/path/to/deveco-code-subagent-mcp/dist/server.mjs"]
     }
   }
@@ -90,7 +91,7 @@ skills/deveco-subagent/SKILL.md
 
 以下版本于 2026-12-22 实时核对。版本遵循 SemVer，常见发布候选格式为 `0.3.0-rc.4`。
 
-- 本插件版本：`0.2.0`
+- 本插件版本：`0.2.1`
 - 本仓库锁定并打包的上游 provider：`@deepseek-ai/dsh-subagent-acp@0.3.0-rc.2`
 - npm 上 `@deepseek-ai/dsh`：`latest` 与 `next` 均为 `0.3.0-rc.4`，`alpha` 为 `0.3.0-alpha.1`
 - npm 上 `@deepseek-ai/dsh-subagent-acp`：`latest` 为 `0.0.1-rc.1`，`next` 为 `0.3.0-rc.4`
@@ -118,7 +119,7 @@ pnpm build
 pnpm test
 ```
 
-`pnpm test` 会重新构建并运行 3 组 MCP 测试，覆盖工具调用、错误处理、权限响应、环境变量清理、取消后的进程回收、无 `package.json` 的隔离插件缓存启动，以及 MCP roots 解析。
+`pnpm test` 会重新构建并运行 4 组 MCP 测试，覆盖工具调用、错误处理、权限响应、环境变量清理、取消后的进程回收、无 `package.json` 的隔离插件缓存启动、受限 `PATH` 下从带空格路径启动 wrapper，以及 MCP roots 解析。
 
 本机 DevEco 已登录时可运行真实端到端烟测：
 
