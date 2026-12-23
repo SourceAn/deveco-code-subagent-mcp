@@ -72,7 +72,7 @@ async function harness({
   })
 
   const client = new Client(
-    { name: 'deveco-code-subagent-mcp-smoke', version: '0.2.1' },
+    { name: 'deveco-code-subagent-mcp-smoke', version: '0.2.2' },
     { capabilities: capabilities ?? {} },
   )
   if (roots) {
@@ -213,7 +213,7 @@ test('stdio MCP server exposes and executes subagent_deveco', { timeout: 20000 }
 
 test('built server starts from an installed plugin cache without package.json', { timeout: 20000 }, async () => {
   const sandbox = await fs.mkdtemp(path.join(os.tmpdir(), 'deveco-installed-plugin-'))
-  const installedRoot = path.join(sandbox, 'deveco-code-subagent-mcp', '0.2.1')
+  const installedRoot = path.join(sandbox, 'deveco-code-subagent-mcp', '0.2.2')
   const installedEntry = path.join(installedRoot, 'dist', 'server.mjs')
   await fs.mkdir(path.dirname(installedEntry), { recursive: true })
   await fs.copyFile(serverEntry, installedEntry)
@@ -250,7 +250,7 @@ test('plugin mcp.json launches through the contained wrapper from any cwd', { ti
   assert.equal(path.isAbsolute(server.command), false)
   assert.match(server.command, /^(?:node|\.\/)/)
   assert.equal(server.command.split('/').includes('..'), false)
-  assert.deepEqual(server.args, ['${PLUGIN_ROOT}/dist/server.mjs'])
+  assert.equal(server.args, undefined)
 
   const wrapperSource = path.join(root, 'bin', 'deveco-mcp')
   const sourceMode = (await fs.stat(wrapperSource)).mode & 0o777
@@ -270,13 +270,12 @@ test('plugin mcp.json launches through the contained wrapper from any cwd', { ti
   await fs.copyFile(path.join(root, 'plugin.json'), path.join(installedRoot, 'plugin.json'))
   await fs.copyFile(path.join(root, 'mcp.json'), path.join(installedRoot, 'mcp.json'))
 
-  const args = server.args.map((arg) => arg.replaceAll('${PLUGIN_ROOT}', installedRoot))
   let h
   try {
     h = await harness({
       cwd: workdir,
       command: wrapper,
-      args,
+      args: [],
       env: {
         PATH: '/nonexistent',
         HOME: path.join(sandbox, 'unused home with spaces'),
@@ -299,6 +298,34 @@ test('plugin mcp.json launches through the contained wrapper from any cwd', { ti
     assert.equal(textOf(result), await fs.realpath(workdir))
   } finally {
     await h?.close()
+  }
+
+  const symlinkDir = path.join(sandbox, 'path bin with spaces')
+  await fs.mkdir(symlinkDir)
+  await fs.symlink(wrapper, path.join(symlinkDir, 'deveco-mcp'))
+  let linked
+  try {
+    linked = await harness({
+      cwd: workdir,
+      command: 'deveco-mcp',
+      args: [],
+      env: {
+        PATH: `${symlinkDir}:/nonexistent`,
+        HOME: path.join(sandbox, 'unused home with spaces'),
+      },
+    })
+    const listed = await linked.client.listTools()
+    assert.equal(listed.tools.length, 1)
+    assert.equal(listed.tools[0].name, 'subagent_deveco')
+
+    const result = await linked.client.callTool({
+      name: 'subagent_deveco',
+      arguments: { prompt: 'CWD' },
+    })
+    assert.notEqual(result.isError, true)
+    assert.equal(textOf(result), await fs.realpath(workdir))
+  } finally {
+    await linked?.close()
     await fs.rm(sandbox, { recursive: true, force: true })
   }
 })

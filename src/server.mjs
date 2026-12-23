@@ -11,7 +11,7 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { z } from 'zod'
 
 const SERVER_NAME = 'deveco-code-subagent-mcp'
-const SERVER_VERSION = '0.2.1'
+const SERVER_VERSION = '0.2.2'
 const DEFAULT_DEVECO = path.join(os.homedir(), '.npm-global', 'bin', 'deveco')
 const DEFAULT_MODEL_CONFIG = '{"model":"opencode-go/deepseek-v4.1-flash"}'
 const SENSITIVE_ENV_PATTERN = /KEY|PASSWORD|SECRET|TOKEN/i

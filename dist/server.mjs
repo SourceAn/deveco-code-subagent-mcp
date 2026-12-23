@@ -55813,7 +55813,7 @@ var StdioServerTransport = class {
 
 // src/server.mjs
 var SERVER_NAME = "deveco-code-subagent-mcp";
-var SERVER_VERSION = "0.2.1";
+var SERVER_VERSION = "0.2.2";
 var DEFAULT_DEVECO = path.join(os.homedir(), ".npm-global", "bin", "deveco");
 var DEFAULT_MODEL_CONFIG = '{"model":"opencode-go/deepseek-v4.1-flash"}';
 var SENSITIVE_ENV_PATTERN = /KEY|PASSWORD|SECRET|TOKEN/i;

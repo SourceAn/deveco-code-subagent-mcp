@@ -1,21 +1,69 @@
 #!/bin/sh
 set -eu
 
+path_dir() {
+  case "$1" in
+    */*)
+      parent=${1%/*}
+      if [ -z "$parent" ]; then parent=/; fi
+      printf '%s\n' "$parent"
+      ;;
+    *)
+      printf '%s\n' '.'
+      ;;
+  esac
+}
+
+self=$0
+case "$self" in
+  */*) ;;
+  *)
+    self=$(command -v "$self" 2>/dev/null || true)
+    if [ -z "$self" ]; then
+      printf '%s\n' 'deveco-mcp: unable to resolve its executable path' >&2
+      exit 127
+    fi
+    ;;
+esac
+
+while [ -L "$self" ]; do
+  readlink_tool=/usr/bin/readlink
+  if [ ! -x "$readlink_tool" ]; then readlink_tool=/bin/readlink; fi
+  link_target=$("$readlink_tool" "$self" 2>/dev/null) || {
+    printf '%s\n' "deveco-mcp: unable to resolve symlink: $self" >&2
+    exit 127
+  }
+  case "$link_target" in
+    /*) self=$link_target ;;
+    *) self=$(path_dir "$self")/$link_target ;;
+  esac
+done
+
+script_dir=$(CDPATH= cd -P "$(path_dir "$self")" 2>/dev/null && pwd) || {
+  printf '%s\n' "deveco-mcp: unable to locate its plugin directory: $self" >&2
+  exit 127
+}
+server_entry=$script_dir/../dist/server.mjs
+if [ ! -f "$server_entry" ]; then
+  printf '%s\n' "deveco-mcp: missing bundled server: $server_entry" >&2
+  exit 127
+fi
+
 if node_path=$(command -v node 2>/dev/null) && [ -n "$node_path" ]; then
-  exec "$node_path" "$@"
+  exec "$node_path" "$server_entry" "$@"
 fi
 
 if [ -n "${HOME:-}" ]; then
   for candidate in "$HOME/.npm-global/bin/node" "$HOME/.local/bin/node"; do
     if [ -f "$candidate" ] && [ -x "$candidate" ]; then
-      exec "$candidate" "$@"
+      exec "$candidate" "$server_entry" "$@"
     fi
   done
 fi
 
 for candidate in /opt/homebrew/bin/node /usr/local/bin/node /usr/bin/node; do
   if [ -f "$candidate" ] && [ -x "$candidate" ]; then
-    exec "$candidate" "$@"
+    exec "$candidate" "$server_entry" "$@"
   fi
 done
 
