@@ -1,47 +1,77 @@
 # DevEco Code Subagent MCP
 
-一个与 Agent 宿主无关的本地 stdio MCP server。它暴露 `subagent_deveco`，把一次性、自包含的编码或仓库检查任务交给本机 DevEco Code。
+一个宿主无关的本地 stdio MCP Server，通过 ACP 协议把一次性、自包含的任务委派给本机 DevEco Code。它只提供一个工具 `subagent_deveco`，可用于 Codex、Claude Code、OpenCode、Pi、DeepSeek Harness 以及其他支持 stdio MCP 的 Agent。
+
+## 调用架构
 
 ```text
-Codex / Claude Code / OpenCode / DeepSeek Harness / 其他 MCP 宿主
-                         │ MCP over stdio
-                         ▼
-                 bin/deveco-mcp
-                         │ ACP over stdio
-                         ▼
-                    deveco acp
+Codex / Claude Code / OpenCode / Pi / DeepSeek Harness / 其他 MCP 宿主
+                              │ MCP over stdio
+                              ▼
+                        bin/deveco-mcp
+                              │ ACP over stdio
+                              ▼
+                         deveco acp
 ```
 
-每个宿主都只需要注册同一个可执行文件 `bin/deveco-mcp`，无需传 `args`。wrapper 会解析符号链接、定位同包的 `dist/server.mjs`，并在 `PATH` 找不到 Node.js 时检查常见安装位置。
+- MCP Server 名称：`deveco`
+- MCP 工具名称：`subagent_deveco`
+- 每次调用都会创建独立的 DevEco Code 进程与 ACP 会话，不携带宿主对话历史
+- `bin/deveco-mcp` 是统一启动入口，会定位 Node.js 与 `dist/server.mjs`，支持符号链接、带空格和中文的路径
+- `dist/server.mjs` 是单文件构建产物，运行时不需要 `node_modules` 或 `package.json`
+- stdout 仅用于 MCP 协议通信，诊断日志只写入 stderr
 
-## 环境要求
+## 前置条件
 
-- Node.js 22 或更新版本
-- 已安装 DevEco Code 并完成登录
-- `deveco` 位于 `$HOME/.npm-global/bin/deveco`，或用 `SUBAGENT_DEVECO_COMMAND` 指定
-- 从源码构建或测试时需要 pnpm；直接运行已打包的 `dist/server.mjs` 不需要
+- Node.js 22 或更新版本。wrapper 会自动搜索 PATH、npm 全局目录、Homebrew、nvm、Volta、fnm、Bun、asdf、mise、nodenv 及常见用户安装目录
+- 已安装 DevEco Code 并完成登录，`deveco --version` 与 `deveco acp --help` 可用
+- 默认继承 DevEco Code 自身的模型与认证配置，不要求在 MCP 配置中重复填写认证信息
+- 从源码构建或运行测试需要 pnpm；直接运行仓库中已构建的 `dist/server.mjs` 不需要 pnpm
 
-## 接入宿主
+## 快速安装
 
-先把仓库放在固定位置，下文把克隆目录记为 `/absolute/path/to/deveco-code-subagent-mcp`。
+### 1. 获取代码并自检
 
-### Agent Plugins 1.0
-
-支持 Agent Plugins 1.0 的宿主可直接加载本仓库或账户插件包。`mcp.json` 已声明：
-
-```json
-{
-  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
-  "mcpServers": {
-    "deveco": {
-      "type": "stdio",
-      "command": "./bin/deveco-mcp"
-    }
-  }
-}
+```bash
+git clone https://github.com/SourceAn/deveco-code-subagent-mcp.git
+cd deveco-code-subagent-mcp
+./bin/deveco-mcp doctor
 ```
 
-工具名固定为 `subagent_deveco`。
+`doctor` 会检查 Node.js、配置、DevEco Code、版本、ACP 支持、构建产物与权限、manifest 以及 MCP Server 启动。结果只输出到 stderr，不打印敏感信息。仓库已包含可独立运行的 `dist/server.mjs`，仅在需要重新构建或测试时执行：
+
+```bash
+pnpm install --frozen-lockfile
+pnpm build
+```
+
+### 2. 注册到本机 Agent
+
+仓库提供幂等管理命令，当前支持 `codex`、`claude`、`opencode`：
+
+```bash
+node scripts/manage.mjs install --host codex
+node scripts/manage.mjs install --host claude
+node scripts/manage.mjs install --host opencode
+```
+
+管理命令只修改名为 `deveco` 的 MCP 条目，不会覆盖其他 MCP 配置。若同名条目指向其他命令，安装默认拒绝覆盖；确认要替换时使用 `--replace`，或执行 `update`。Pi 与 DeepSeek Harness 使用下文的原生配置。
+
+### 3. 更新与卸载
+
+```bash
+git pull --ff-only
+./bin/deveco-mcp doctor
+node scripts/manage.mjs update --host codex
+
+node scripts/manage.mjs uninstall --host codex
+```
+
+`update` 会确保对应条目使用当前仓库的启动入口；`uninstall` 仅移除名为 `deveco` 的条目。未安装时重复卸载不会修改其他配置。
+
+## Agent 配置示例
+
+下文用 `/absolute/path/to/deveco-code-subagent-mcp` 表示仓库绝对路径。所有宿主共用同一个 `bin/deveco-mcp`，不需要传额外参数。
 
 ### Codex
 
@@ -49,15 +79,19 @@ Codex / Claude Code / OpenCode / DeepSeek Harness / 其他 MCP 宿主
 codex mcp add deveco -- /absolute/path/to/deveco-code-subagent-mcp/bin/deveco-mcp
 ```
 
+也可使用 `node scripts/manage.mjs install --host codex` 或 `update --host codex` 管理，二者调用 Codex 原生 MCP CLI。
+
 ### Claude Code
 
 ```bash
 claude mcp add --scope user deveco -- /absolute/path/to/deveco-code-subagent-mcp/bin/deveco-mcp
 ```
 
+也可使用 `node scripts/manage.mjs install --host claude` 或 `update --host claude` 管理。管理命令只操作 `user` scope。
+
 ### OpenCode
 
-在 `opencode.json` 中注册本地 MCP；当前配置结构为：
+使用 `node scripts/manage.mjs install --host opencode` 会写入 OpenCode 用户配置，默认路径为 `~/.config/opencode/opencode.json`，可通过 `OPENCODE_CONFIG` 或 `XDG_CONFIG_HOME` 定位。对应配置结构为：
 
 ```json
 {
@@ -73,6 +107,30 @@ claude mcp add --scope user deveco -- /absolute/path/to/deveco-code-subagent-mcp
 }
 ```
 
+### Pi
+
+Pi 已内置 MCP 支持。用户级配置位于 `~/.pi/agent/mcp.json`，项目级配置位于 `.pi/mcp.json`：
+
+```json
+{
+  "mcpServers": {
+    "deveco": {
+      "command": "/absolute/path/to/deveco-code-subagent-mcp/bin/deveco-mcp",
+      "args": [],
+      "exposure": "direct"
+    }
+  }
+}
+```
+
+也可使用 CLI：
+
+```bash
+pi mcp add deveco --exposure direct -- /absolute/path/to/deveco-code-subagent-mcp/bin/deveco-mcp
+```
+
+Pi 的 `timeout` 单位为秒，默认 60 秒；MCP progress notification 会续期。如果显式设置 `timeout`，应保证大于任务执行超时，例如不小于 `660` 秒。
+
 ### DeepSeek Harness
 
 在 profile YAML 中加入：
@@ -85,71 +143,145 @@ claude mcp add --scope user deveco -- /absolute/path/to/deveco-code-subagent-mcp
     transport: stdio
     command: /absolute/path/to/deveco-code-subagent-mcp/bin/deveco-mcp
     args: []
+    toolCallTimeoutMs: 660000
 ```
 
-DSH 中的工具名为 `mcp__deveco__subagent_deveco`。
+DSH 中的工具名为 `mcp__deveco__subagent_deveco`。`@deepseek-ai/dsh-mcp-client` 默认 `toolCallTimeoutMs` 为 `60000`，长任务必须在配置中调高，建议至少 `660000`，以覆盖默认 600 秒任务超时与 30 秒启动超时。
 
-### Pi 与其他宿主
+### 其他 stdio MCP 宿主
 
-任何支持 stdio MCP 的宿主都只需把启动命令设为上述 wrapper 的绝对路径，`args` 留空。Pi 本体当前没有内置 MCP，需要安装支持 stdio MCP 的 Pi 扩展，再在扩展中注册同一个 wrapper。OpenCode 和 Pi 未在本机安装，本文只按其公开配置格式给出接入方式。
+将启动命令设为 `bin/deveco-mcp` 的绝对路径，`args` 留空即可。只要宿主支持标准 stdio MCP，就能完成 initialize、tools/list 与 tools/call；实际兼容性仍取决于宿主自身。
 
 ## 工具契约
 
-工具名：`subagent_deveco`。
+工具名固定为 `subagent_deveco`，调用参数保持向后兼容：
 
 | 参数 | 必填 | 说明 |
 | --- | --- | --- |
 | `prompt` | 是 | 完整、自包含的任务说明 |
-| `cwd` | 否 | 目标工作区的绝对路径 |
-| `name` | 否 | 调用方使用的短标签，不发送给 DevEco |
-| `description` | 否 | 调用方使用的简短备注，不发送给 DevEco |
+| `cwd` | 否 | 目标工作区绝对路径 |
+| `name` | 否 | 调用方侧短标签，不发送给 DevEco |
+| `description` | 否 | 调用方侧备注，不发送给 DevEco |
 
-`cwd` 的解析顺序：参数中的绝对路径、宿主通过 MCP roots 提供的唯一目录、MCP server 自身工作目录。存在多个 MCP roots 时必须显式传 `cwd`。
+`cwd` 的解析顺序为：参数中的绝对路径、宿主通过 MCP roots 提供的唯一目录、MCP Server 自身工作目录。存在多个 MCP roots 时必须显式传入 `cwd`。
 
-每次调用都会启动新的 DevEco Code 进程和 ACP 会话，不携带父对话历史，也不支持续聊、恢复、结构化输出或嵌套深度控制。工具只返回 DevEco 的助手文本；文件修改会保留在工作区，需要时请读回文件核验。空助手文本按错误处理；任务取消或服务退出时会清理子进程组。
+每次调用都会启动新的 DevEco Code 进程与 ACP 会话，不支持续聊、恢复、结构化输出或嵌套深度控制。工具只返回 DevEco 的最终助手文本，文件修改会保留在工作区。空助手文本按错误处理；任务取消或客户端断开时会清理受管子进程组。
 
-## 配置
+## 实际调用示例
+
+宿主调用工具时可传入：
+
+```json
+{
+  "prompt": "检查当前仓库的测试配置，只报告发现，不要修改任何文件。",
+  "cwd": "/absolute/path/to/your-workspace",
+  "name": "inspect-tests",
+  "description": "检查测试配置"
+}
+```
+
+在支持 MCP progress notification 的宿主中，服务会发送任务阶段进度。示例自检命令：
+
+```bash
+./bin/deveco-mcp doctor
+```
+
+## 环境变量
 
 | 环境变量 | 默认值 | 说明 |
 | --- | --- | --- |
-| `SUBAGENT_DEVECO_COMMAND` | `$HOME/.npm-global/bin/deveco` | DevEco CLI 路径 |
+| `SUBAGENT_NODE_COMMAND` | 未设置 | 显式指定 Node.js 可执行文件；未设置时自动发现。不存在的路径、不可执行文件或低于 22 的版本会明确报错 |
+| `SUBAGENT_DEVECO_COMMAND` | 未设置 | 显式指定 DevEco Code 可执行文件；未设置时自动发现 PATH、npm 全局目录、Homebrew、常见用户目录及桌面应用目录 |
 | `SUBAGENT_DEVECO_ARGS_JSON` | `["acp"]` | DevEco 启动参数的 JSON 字符串数组 |
-| `SUBAGENT_DEVECO_PERMISSION` | `reject` | ACP 权限策略：`reject` 或 `allow` |
-| `DEVECO_CONFIG_CONTENT` | `{"model":"opencode-go/deepseek-v4.1-flash"}` | 传给 DevEco 子进程的配置 |
+| `DEVECO_CONFIG_CONTENT` | 未设置 | 传给 DevEco 的 JSON 对象配置；未设置时继承 DevEco Code 自身模型与认证配置，不存在硬编码默认模型 |
+| `SUBAGENT_DEVECO_PERMISSION` | `reject` | ACP 权限请求策略：`reject` 或 `allow` |
+| `SUBAGENT_DEVECO_ALLOWED_ROOTS` | `[]` | 工作目录白名单，JSON 字符串数组，元素必须是绝对目录路径；支持 `~` 展开。空数组表示不启用白名单过滤。校验前会对条目与 `cwd` 执行 `realpath` |
+| `SUBAGENT_DEVECO_STARTUP_TIMEOUT_MS` | `30000` | ACP 启动超时，正整数毫秒 |
+| `SUBAGENT_DEVECO_TASK_TIMEOUT_MS` | `600000` | 单次任务执行超时，正整数毫秒 |
+| `SUBAGENT_DEVECO_MAX_CONCURRENCY` | `3` | 单个 MCP Server 进程允许的最大并发任务数，范围 1 到 1000 |
+| `SUBAGENT_DEVECO_MAX_OUTPUT_BYTES` | `1048576` | 返回的助手文本最大 UTF-8 字节数 |
 
-默认模型不可用时，可用 `deveco models` 查看当前账号可用的模型，再覆盖 `DEVECO_CONFIG_CONTENT`。不要把账号令牌写进公开配置。
+配置值非法时，Server 会在启动阶段报错；`./bin/deveco-mcp doctor` 会在不输出敏感信息的前提下报告具体配置问题。
 
-## DeepSeek Harness 版本与格式
+## 模型与认证
 
-以下版本于 2026-12-22 核对，版本遵循 SemVer，发布候选格式为 `0.3.0-rc.4`：
+本插件不保存模型和认证信息，也不硬编码默认模型。未设置 `DEVECO_CONFIG_CONTENT` 时，DevEco Code 使用自身已登录账号、默认模型和本地配置。
 
-- 本插件：`0.2.2`
-- 构建锁定的 provider：`@deepseek-ai/dsh-subagent-acp@0.3.0-rc.2`
-- npm `@deepseek-ai/dsh`：`latest`/`next` 为 `0.3.0-rc.4`，`alpha` 为 `0.3.0-alpha.1`
-- npm `@deepseek-ai/dsh-subagent-acp`：`latest` 为 `0.0.1-rc.1`，`next` 为 `0.3.0-rc.4`
-- `@deepseek-ai/dsh@0.3.0-rc.4` 声明的 Node.js engines：`^24.22.3 || >=26.13.1`
-- 本机 `dsh --version`：`0.1.5-rc.1`；DeepSeek Harness 桌面应用：`0.3.0-rc.4`
+如果 DevEco 正常结束却没有返回助手文本，或提示模型不可用，常见原因是当前模型无权限、余额不足、网络失败或未登录。先用 `deveco models` 查看可用模型，再在宿主对应 MCP 条目的环境变量中设置：
 
-这些是不同包的版本，不应混用。本插件不会运行 `@deepseek-ai/dsh`，而是用 esbuild 将 provider 打成单文件，构建目标为 Node.js 22。DSH profile 由 `package.json` 中的 `dsh.profile.bundles` 与 `cordis.patch.yml` 组成，可通过 `dsh plugin --profile <name> add <package>` 管理。本仓库是 Agent Plugins 1.0 包和通用 stdio MCP server，不是 DSH profile bundle。
+```bash
+DEVECO_CONFIG_CONTENT='{"model":"<model-id>"}'
+```
+
+`DEVECO_CONFIG_CONTENT` 的值必须是 JSON 对象。删除该变量即可恢复继承 DevEco Code 默认配置。不要把账号令牌写入公开配置或 README。
 
 ## 安全边界
 
-- `SUBAGENT_DEVECO_PERMISSION=reject` 只拒绝 ACP 权限请求，不是文件系统沙箱；DevEco 自己的规则仍可能预先允许读取、编辑或执行命令。
-- `allow` 会自动接受 ACP 权限选项，风险更高。
-- 启动 DevEco 前会移除名称匹配 `KEY`、`PASSWORD`、`SECRET`、`TOKEN` 的父环境变量以及所有 `DSH_*` 变量。该过滤不会清理 `prompt`、命令行参数、工作区文件或 DevEco 日志。
-- `prompt` 会交给本机 DevEco Code，并可能发送给其配置的模型提供者。不要放入 API key、密码、私钥或访问令牌。
-- 文件修改会保留；只在允许 DevEco 修改和执行命令的工作区中使用。
+- `cwd` 校验与 `SUBAGENT_DEVECO_ALLOWED_ROOTS` 是工作目录访问控制，不是文件系统沙箱。DevEco Code 启动后仍可按自身能力访问文件系统
+- `SUBAGENT_DEVECO_PERMISSION=reject` 只拒绝 ACP 权限请求，不能阻止 DevEco 自身规则预先授权的读取、编辑或命令执行；`allow` 会自动接受权限选项，风险更高
+- 启动 DevEco 前会移除名称匹配 `KEY`、`PASSWORD`、`PASSWD`、`PASSPHRASE`、`SECRET`、`TOKEN`、`CREDENTIAL`、`AUTH`、`COOKIE`、`PRIVATE` 的父环境变量，以及 `DSH_`、`CODEX_`、`CLAUDE_`、`OPENCODE_`、`SUBAGENT_` 前缀变量和 `SSH_AUTH_SOCK`、`GPG_AGENT_INFO`、`GIT_ASKPASS`、`SSH_ASKPASS`、`KUBECONFIG`、`DOCKER_CONFIG`
+- 环境变量过滤不会保护 `prompt`、命令行参数、工作区文件或 DevEco Code 生成的日志；不要向任务描述放入 API Key、密码、私钥或访问令牌
+- 最大输出限制只能在累计接收助手文本后检查并终止本次任务，不能阻止模型提供方已经产生的推理、调用或计费，也不会中断已接收完毕的上游流
+- 进程组清理仅覆盖由本插件启动并仍留在受管进程组中的进程；主动调用 `setsid` 脱离进程组的子进程无法保证清理
+- 并发限制按每个 MCP Server 进程独立计算，多个宿主或多个 Server 实例之间不共享配额
+- `prompt` 会交给本机 DevEco Code，并可能发送给其配置的模型提供者；文件修改会保留在工作区，只在允许 DevEco 操作的工作区中使用
+
+## 常见问题
+
+**找不到 Node.js 或版本过低**
+
+wrapper 会自动搜索 PATH、npm 全局目录、Homebrew、nvm、Volta、fnm、Bun、asdf、mise、nodenv 等位置。仍无法定位时设置 `SUBAGENT_NODE_COMMAND` 为 Node.js 绝对路径。
+
+**找不到 DevEco Code**
+
+确认 `deveco --version` 可用，或设置 `SUBAGENT_DEVECO_COMMAND` 为可执行文件绝对路径。桌面应用启动的宿主可能只有不完整的 PATH，wrapper 会检查常见桌面应用与包管理器目录。
+
+**DevEco 返回空响应**
+
+先确认 DevEco Code 已登录且网络正常，再运行 `deveco models`。若默认模型不可用或余额不足，用 `DEVECO_CONFIG_CONTENT` 指定可用模型。
+
+**存在多个 MCP roots**
+
+调用 `subagent_deveco` 时显式传入目标工作区的绝对路径 `cwd`。
+
+**任务超时**
+
+提高 `SUBAGENT_DEVECO_TASK_TIMEOUT_MS`，同时确保宿主自身的工具超时更大。DSH 需要设置 `toolCallTimeoutMs`，Pi 需要检查 `timeout`。
+
+**并发限制报错**
+
+等待当前任务完成，或提高 `SUBAGENT_DEVECO_MAX_CONCURRENCY`。该限制只作用于当前 MCP Server 进程。
+
+**自检失败**
+
+查看 stderr 中的 `FAIL` 与 `WARN` 行，并按提示修复配置、权限或依赖。不要绕过权限检查。
+
+## 兼容性矩阵
+
+| 目标 | 验证状态 | 说明 |
+| --- | --- | --- |
+| MCP 核心协议（initialize、tools/list、tools/call、取消、进度） | 模拟测试通过 | 使用假 ACP 进程覆盖协议与异常场景 |
+| 真实 DevEco Code ACP 调用 | 已实际验证 | 在独立临时工作区使用可用模型完成真实烟测；本机默认模型曾因提供方余额不足返回空文本 |
+| OpenCode v2.6.7 | 已实际验证 | 真实端到端调用成功触发 `tools.deveco.subagent_deveco` |
+| Codex CLI 0.180.0 | 已实际验证（仅配置管理） | 真实 CLI 的 install/update/uninstall 验证通过；完整模型对话触发 MCP 尚未验证 |
+| Claude Code 2.1.357 | 已实际验证（仅配置管理） | 真实 CLI 的用户级配置管理验证通过；完整模型对话触发 MCP 尚未验证 |
+| Pi | 仅配置格式验证 | 核对最新官方 MCP 配置格式；本机未安装，实际运行未验证 |
+| DeepSeek Harness | 仅配置格式验证 | 核对 `@deepseek-ai/dsh-mcp-client` 实现与 profile 配置格式；本机命令未安装，实际运行未验证 |
+| 其他 stdio MCP 宿主 | 未验证 | 仅提供标准 stdio MCP 入口，具体宿主兼容性需按实际环境验证 |
+
+以上“已实际验证”仅指对应范围，不代表所有模型、操作系统或宿主版本均已覆盖。模拟测试与配置格式验证不应被视为真实宿主端到端兼容验证。
 
 ## 开发与测试
 
 ```bash
 pnpm install --frozen-lockfile
+pnpm build
 pnpm test
+DEVECO_CONFIG_CONTENT='{"model":"<model-id>"}' pnpm test:real
+./bin/deveco-mcp doctor
 ```
 
-`pnpm test` 会重新构建并运行 4 组测试，覆盖工具调用、错误处理、权限响应、环境变量清理、取消后的进程回收、无 `package.json` 的隔离缓存启动、带空格路径、受限 `PATH`、符号链接调用和 MCP roots 解析。本机已登录 DevEco 时可运行 `pnpm test:real` 做真实端到端烟测。
-
-构建脚本会在打包时内联 `@deepseek-ai/dsh-llm` 读取的版本号，并拒绝残留的 `createRequire(import.meta.url)` 查找，避免隔离插件缓存缺少 `../package.json` 时启动失败。
+`pnpm test` 会重新构建并运行自动化测试，覆盖 MCP initialize、tools/list、tools/call、非法工作目录、带空格与中文路径、缺失 Node.js、缺失 DevEco、不完整 PATH、任务超时、主动取消、并发限制、子进程异常退出、客户端断开、敏感环境变量过滤、空响应、独立安装包启动、不含 `package.json` 的插件缓存启动、符号链接启动与长时间运行后的资源回收。其中 ACP 子进程由测试替身模拟。`pnpm test:real` 会在独立临时工作目录中调用本机真实 DevEco Code，不使用真实业务项目。
 
 ## 许可证
 

@@ -18,6 +18,20 @@ const env = Object.fromEntries(
     ([, value]) => typeof value === 'string',
   ),
 )
+// Forward explicit overrides so the smoke test can exercise a non-default model or timeout.
+for (const key of [
+  'DEVECO_CONFIG_CONTENT',
+  'SUBAGENT_DEVECO_COMMAND',
+  'SUBAGENT_DEVECO_ARGS_JSON',
+  'SUBAGENT_DEVECO_PERMISSION',
+  'SUBAGENT_DEVECO_STARTUP_TIMEOUT_MS',
+  'SUBAGENT_DEVECO_TASK_TIMEOUT_MS',
+  'SUBAGENT_DEVECO_MAX_CONCURRENCY',
+  'SUBAGENT_DEVECO_MAX_OUTPUT_BYTES',
+  'SUBAGENT_DEVECO_ALLOWED_ROOTS',
+]) {
+  if (process.env[key] !== undefined) env[key] = process.env[key]
+}
 const transport = new StdioClientTransport({
   command: process.execPath,
   args: [serverEntry],
@@ -31,7 +45,7 @@ transport.stderr?.on('data', (chunk) => {
 })
 
 const client = new Client(
-  { name: 'deveco-code-subagent-mcp-real-smoke', version: '0.2.2' },
+  { name: 'deveco-code-subagent-mcp-real-smoke', version: '0.3.0' },
   { capabilities: {} },
 )
 

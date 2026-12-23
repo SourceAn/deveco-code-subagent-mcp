@@ -1,6 +1,17 @@
 #!/bin/sh
 set -eu
 
+MIN_NODE_MAJOR=22
+node_path=
+low_node=
+low_version=
+bad_node=
+
+die() {
+  printf '%s\n' "deveco-mcp: $1" >&2
+  exit "${2:-127}"
+}
+
 path_dir() {
   case "$1" in
     */*)
@@ -14,24 +25,44 @@ path_dir() {
   esac
 }
 
+trim_spaces() {
+  _trim=$1
+  while :; do
+    case "$_trim" in
+      [[:space:]]*) _trim=${_trim#?} ;;
+      *) break ;;
+    esac
+  done
+  while :; do
+    case "$_trim" in
+      *[[:space:]]) _trim=${_trim%?} ;;
+      *) break ;;
+    esac
+  done
+  TRIMMED=$_trim
+}
+
 self=$0
 case "$self" in
   */*) ;;
   *)
     self=$(command -v "$self" 2>/dev/null || true)
     if [ -z "$self" ]; then
-      printf '%s\n' 'deveco-mcp: unable to resolve its executable path' >&2
-      exit 127
+      die 'unable to resolve its executable path'
     fi
     ;;
 esac
 
+link_count=0
 while [ -L "$self" ]; do
+  link_count=$((link_count + 1))
+  if [ "$link_count" -gt 40 ]; then
+    die "too many symbolic links while resolving $self"
+  fi
   readlink_tool=/usr/bin/readlink
   if [ ! -x "$readlink_tool" ]; then readlink_tool=/bin/readlink; fi
   link_target=$("$readlink_tool" "$self" 2>/dev/null) || {
-    printf '%s\n' "deveco-mcp: unable to resolve symlink: $self" >&2
-    exit 127
+    die "unable to resolve symlink: $self"
   }
   case "$link_target" in
     /*) self=$link_target ;;
@@ -40,32 +71,231 @@ while [ -L "$self" ]; do
 done
 
 script_dir=$(CDPATH= cd -P "$(path_dir "$self")" 2>/dev/null && pwd) || {
-  printf '%s\n' "deveco-mcp: unable to locate its plugin directory: $self" >&2
-  exit 127
+  die "unable to locate its plugin directory: $self"
 }
 server_entry=$script_dir/../dist/server.mjs
 if [ ! -f "$server_entry" ]; then
-  printf '%s\n' "deveco-mcp: missing bundled server: $server_entry" >&2
-  exit 127
+  die "missing bundled server: $server_entry"
 fi
 
-if node_path=$(command -v node 2>/dev/null) && [ -n "$node_path" ]; then
+node_version() {
+  _node_version=$("$1" -p 'process.versions.node' 2>/dev/null </dev/null) || return 1
+  _node_version=${_node_version%%[!0-9.]*}
+  case "$_node_version" in
+    ''|*[!0-9.]*|.*|*.) return 1 ;;
+  esac
+  printf '%s\n' "$_node_version"
+}
+
+version_supported() {
+  _major=${1%%.*}
+  case "$_major" in
+    ''|*[!0-9]*) return 1 ;;
+  esac
+  if [ "${#_major}" -gt 4 ]; then
+    return 0
+  fi
+  [ "$_major" -ge "$MIN_NODE_MAJOR" ]
+}
+
+attempt_node() {
+  _candidate=$1
+  if [ -z "$_candidate" ] || [ ! -f "$_candidate" ] || [ ! -x "$_candidate" ]; then
+    return 1
+  fi
+  if _version=$(node_version "$_candidate"); then
+    if version_supported "$_version"; then
+      node_path=$_candidate
+      return 0
+    fi
+    if [ -z "$low_node" ]; then
+      low_node=$_candidate
+      low_version=$_version
+    fi
+    return 1
+  fi
+  if [ -z "$bad_node" ]; then bad_node=$_candidate; fi
+  return 1
+}
+
+configured_node=
+if [ -n "${SUBAGENT_NODE_COMMAND:-}" ]; then
+  configured_node=$SUBAGENT_NODE_COMMAND
+  case "$configured_node" in
+    '~') configured_node=${HOME:-~} ;;
+    '~/'*) configured_node=${HOME:-~}${configured_node#\~} ;;
+  esac
+  case "$configured_node" in
+    */*) candidate=$configured_node ;;
+    *) candidate=$(command -v "$configured_node" 2>/dev/null || true) ;;
+  esac
+  if [ -z "$candidate" ] || [ ! -f "$candidate" ] || [ ! -x "$candidate" ]; then
+    die "SUBAGENT_NODE_COMMAND is not an executable file: $configured_node"
+  fi
+  if ! configured_version=$(node_version "$candidate"); then
+    die "SUBAGENT_NODE_COMMAND did not report a valid Node.js version: $configured_node"
+  fi
+  if ! version_supported "$configured_version"; then
+    die "Node.js ${MIN_NODE_MAJOR} or newer is required, but SUBAGENT_NODE_COMMAND reports v${configured_version}: $configured_node"
+  fi
+  exec "$candidate" "$server_entry" "$@"
+fi
+
+scan_path_nodes() {
+  _old_ifs=$IFS
+  IFS=:
+  set -f
+  for _dir in ${PATH:-}; do
+    IFS=$_old_ifs
+    set +f
+    if [ -n "$_dir" ] && attempt_node "$_dir/node"; then
+      IFS=$_old_ifs
+      set +f
+      return 0
+    fi
+    IFS=:
+    set -f
+  done
+  IFS=$_old_ifs
+  set +f
+  return 1
+}
+
+scan_npmrc_file() {
+  _npmrc=$1
+  if [ ! -f "$_npmrc" ] || [ ! -r "$_npmrc" ]; then
+    return 1
+  fi
+  while IFS= read -r _line || [ -n "$_line" ]; do
+    _line=${_line%$(printf '\r')}
+    trim_spaces "$_line"
+    _line=$TRIMMED
+    case "$_line" in
+      prefix=*) _prefix=${_line#prefix=} ;;
+      prefix*)
+        _rest=${_line#prefix}
+        trim_spaces "$_rest"
+        _rest=$TRIMMED
+        case "$_rest" in
+          =*) _prefix=${_rest#=} ;;
+          *) continue ;;
+        esac
+        ;;
+      *) continue ;;
+    esac
+    trim_spaces "$_prefix"
+    _prefix=$TRIMMED
+    case "$_prefix" in
+      \"*\")
+        _prefix=${_prefix#\"}
+        _prefix=${_prefix%\"}
+        ;;
+      \'*\')
+        _prefix=${_prefix#\'}
+        _prefix=${_prefix%\'}
+        ;;
+    esac
+    case "$_prefix" in
+      '~'|'~/'*)
+        if [ -n "${HOME:-}" ]; then _prefix=$HOME${_prefix#\~}; else continue; fi
+        ;;
+      '$HOME'|'$HOME/'*)
+        if [ -n "${HOME:-}" ]; then _prefix=$HOME${_prefix#'$HOME'}; else continue; fi
+        ;;
+      '${HOME}'|'${HOME}/'*)
+        if [ -n "${HOME:-}" ]; then _prefix=$HOME${_prefix#'${HOME}'}; else continue; fi
+        ;;
+    esac
+    case "$_prefix" in
+      /*)
+        if attempt_node "$_prefix/bin/node"; then return 0; fi
+        ;;
+    esac
+  done < "$_npmrc"
+  return 1
+}
+
+if scan_path_nodes; then
+  exec "$node_path" "$server_entry" "$@"
+fi
+
+if [ -n "${NPM_CONFIG_PREFIX:-}" ] && attempt_node "$NPM_CONFIG_PREFIX/bin/node"; then
+  exec "$node_path" "$server_entry" "$@"
+fi
+
+if [ -n "${NPM_CONFIG_USERCONFIG:-}" ] && scan_npmrc_file "$NPM_CONFIG_USERCONFIG"; then
+  exec "$node_path" "$server_entry" "$@"
+fi
+if [ -n "${HOME:-}" ] && scan_npmrc_file "$HOME/.npmrc"; then
+  exec "$node_path" "$server_entry" "$@"
+fi
+
+if [ -n "${NVM_BIN:-}" ] && attempt_node "$NVM_BIN/node"; then
+  exec "$node_path" "$server_entry" "$@"
+fi
+if [ -n "${VOLTA_HOME:-}" ] && attempt_node "$VOLTA_HOME/bin/node"; then
+  exec "$node_path" "$server_entry" "$@"
+fi
+if [ -n "${BUN_INSTALL:-}" ] && attempt_node "$BUN_INSTALL/bin/node"; then
   exec "$node_path" "$server_entry" "$@"
 fi
 
 if [ -n "${HOME:-}" ]; then
-  for candidate in "$HOME/.npm-global/bin/node" "$HOME/.local/bin/node"; do
-    if [ -f "$candidate" ] && [ -x "$candidate" ]; then
-      exec "$candidate" "$server_entry" "$@"
+  for candidate in \
+    "$HOME/.npm-global/bin/node" \
+    "$HOME/.npm-packages/bin/node" \
+    "$HOME/.local/bin/node" \
+    "$HOME/.local/share/npm/bin/node" \
+    "$HOME/Library/pnpm/node/node" \
+    "$HOME/Library/pnpm/nodejs/current/bin/node" \
+    "$HOME/.local/share/pnpm/nodejs/current/bin/node" \
+    "$HOME/.pnpm-global/bin/node" \
+    "$HOME/.volta/bin/node" \
+    "$HOME/.bun/bin/node" \
+    "$HOME/.nvm/current/bin/node" \
+    "$HOME/.local/share/fnm/aliases/default/bin/node" \
+    "$HOME/.fnm/aliases/default/bin/node" \
+    "$HOME/.asdf/shims/node" \
+    "$HOME/.local/share/mise/shims/node" \
+    "$HOME/.nodenv/shims/node"
+  do
+    if attempt_node "$candidate"; then
+      exec "$node_path" "$server_entry" "$@"
+    fi
+  done
+
+  for candidate in \
+    "$HOME"/.nvm/versions/node/*/bin/node \
+    "$HOME/Library/Application Support/fnm/node-versions/"*/installation/bin/node \
+    "$HOME"/.local/share/fnm/node-versions/*/installation/bin/node \
+    "$HOME"/.fnm/node-versions/*/installation/bin/node \
+    "$HOME"/Library/pnpm/nodejs/*/bin/node \
+    "$HOME"/.local/share/pnpm/nodejs/*/bin/node
+  do
+    if attempt_node "$candidate"; then
+      exec "$node_path" "$server_entry" "$@"
     fi
   done
 fi
 
-for candidate in /opt/homebrew/bin/node /usr/local/bin/node /usr/bin/node; do
-  if [ -f "$candidate" ] && [ -x "$candidate" ]; then
-    exec "$candidate" "$server_entry" "$@"
+for candidate in \
+  /opt/homebrew/bin/node \
+  /usr/local/bin/node \
+  /opt/local/bin/node \
+  /nix/var/nix/profiles/default/bin/node \
+  /run/current-system/sw/bin/node \
+  /usr/bin/node \
+  /bin/node
+do
+  if attempt_node "$candidate"; then
+    exec "$node_path" "$server_entry" "$@"
   fi
 done
 
-printf '%s\n' 'deveco-mcp: unable to find Node.js; add node to PATH or install it in a standard location' >&2
-exit 127
+if [ -n "$low_node" ]; then
+  die "Node.js ${MIN_NODE_MAJOR} or newer is required; found v${low_version} at ${low_node}. Install a newer Node.js or set SUBAGENT_NODE_COMMAND."
+fi
+if [ -n "$bad_node" ]; then
+  die "found a Node.js candidate at ${bad_node}, but it could not report its version. Reinstall Node.js or set SUBAGENT_NODE_COMMAND."
+fi
+die "unable to find Node.js ${MIN_NODE_MAJOR} or newer. Install Node.js, add it to PATH, or set SUBAGENT_NODE_COMMAND."

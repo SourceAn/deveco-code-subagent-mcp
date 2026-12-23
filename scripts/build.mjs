@@ -48,7 +48,13 @@ await build({
   platform: 'node',
   format: 'esm',
   target: 'node22',
-  banner: { js: '#!/usr/bin/env node' },
+  banner: {
+    js: [
+      '#!/usr/bin/env node',
+      'import { createRequire as __bundleCreateRequire } from "node:module";',
+      'const require = __bundleCreateRequire(import.meta.url);',
+    ].join('\n'),
+  },
   legalComments: 'eof',
   logLevel: 'info',
   plugins: [dshLlmAttributionShim],
@@ -57,6 +63,9 @@ await build({
 const bundle = await readFile(outfile, 'utf8')
 if (bundle.includes('createRequire(import.meta.url)')) {
   throw new Error('Bundle contains a runtime createRequire(import.meta.url) lookup')
+}
+if (!bundle.includes('__bundleCreateRequire(import.meta.url)')) {
+  throw new Error('Bundle is missing the built-in CommonJS require bridge')
 }
 await chmod(outfile, 0o755)
 await chmod(wrapper, 0o755)

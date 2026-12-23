@@ -1,11 +1,19 @@
 #!/usr/bin/env node
+import { createRequire as __bundleCreateRequire } from "node:module";
+const require = __bundleCreateRequire(import.meta.url);
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
 var __getOwnPropNames = Object.getOwnPropertyNames;
 var __getProtoOf = Object.getPrototypeOf;
 var __hasOwnProp = Object.prototype.hasOwnProperty;
-var __commonJS = (cb, mod) => function __require() {
+var __require = /* @__PURE__ */ ((x) => typeof require !== "undefined" ? require : typeof Proxy !== "undefined" ? new Proxy(x, {
+  get: (a, b) => (typeof require !== "undefined" ? require : a)[b]
+}) : x)(function(x) {
+  if (typeof require !== "undefined") return require.apply(this, arguments);
+  throw Error('Dynamic require of "' + x + '" is not supported');
+});
+var __commonJS = (cb, mod) => function __require2() {
   try {
     return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
   } catch (e) {
@@ -10486,8 +10494,563 @@ var require_dist = __commonJS({
   }
 });
 
+// node_modules/.pnpm/isexe@2.0.0/node_modules/isexe/windows.js
+var require_windows = __commonJS({
+  "node_modules/.pnpm/isexe@2.0.0/node_modules/isexe/windows.js"(exports, module) {
+    module.exports = isexe;
+    isexe.sync = sync;
+    var fs2 = __require("fs");
+    function checkPathExt(path2, options) {
+      var pathext = options.pathExt !== void 0 ? options.pathExt : process.env.PATHEXT;
+      if (!pathext) {
+        return true;
+      }
+      pathext = pathext.split(";");
+      if (pathext.indexOf("") !== -1) {
+        return true;
+      }
+      for (var i = 0; i < pathext.length; i++) {
+        var p = pathext[i].toLowerCase();
+        if (p && path2.substr(-p.length).toLowerCase() === p) {
+          return true;
+        }
+      }
+      return false;
+    }
+    function checkStat(stat, path2, options) {
+      if (!stat.isSymbolicLink() && !stat.isFile()) {
+        return false;
+      }
+      return checkPathExt(path2, options);
+    }
+    function isexe(path2, options, cb) {
+      fs2.stat(path2, function(er, stat) {
+        cb(er, er ? false : checkStat(stat, path2, options));
+      });
+    }
+    function sync(path2, options) {
+      return checkStat(fs2.statSync(path2), path2, options);
+    }
+  }
+});
+
+// node_modules/.pnpm/isexe@2.0.0/node_modules/isexe/mode.js
+var require_mode = __commonJS({
+  "node_modules/.pnpm/isexe@2.0.0/node_modules/isexe/mode.js"(exports, module) {
+    module.exports = isexe;
+    isexe.sync = sync;
+    var fs2 = __require("fs");
+    function isexe(path2, options, cb) {
+      fs2.stat(path2, function(er, stat) {
+        cb(er, er ? false : checkStat(stat, options));
+      });
+    }
+    function sync(path2, options) {
+      return checkStat(fs2.statSync(path2), options);
+    }
+    function checkStat(stat, options) {
+      return stat.isFile() && checkMode(stat, options);
+    }
+    function checkMode(stat, options) {
+      var mod = stat.mode;
+      var uid = stat.uid;
+      var gid = stat.gid;
+      var myUid = options.uid !== void 0 ? options.uid : process.getuid && process.getuid();
+      var myGid = options.gid !== void 0 ? options.gid : process.getgid && process.getgid();
+      var u = parseInt("100", 8);
+      var g = parseInt("010", 8);
+      var o = parseInt("001", 8);
+      var ug = u | g;
+      var ret = mod & o || mod & g && gid === myGid || mod & u && uid === myUid || mod & ug && myUid === 0;
+      return ret;
+    }
+  }
+});
+
+// node_modules/.pnpm/isexe@2.0.0/node_modules/isexe/index.js
+var require_isexe = __commonJS({
+  "node_modules/.pnpm/isexe@2.0.0/node_modules/isexe/index.js"(exports, module) {
+    var fs2 = __require("fs");
+    var core;
+    if (process.platform === "win32" || global.TESTING_WINDOWS) {
+      core = require_windows();
+    } else {
+      core = require_mode();
+    }
+    module.exports = isexe;
+    isexe.sync = sync;
+    function isexe(path2, options, cb) {
+      if (typeof options === "function") {
+        cb = options;
+        options = {};
+      }
+      if (!cb) {
+        if (typeof Promise !== "function") {
+          throw new TypeError("callback not provided");
+        }
+        return new Promise(function(resolve3, reject) {
+          isexe(path2, options || {}, function(er, is2) {
+            if (er) {
+              reject(er);
+            } else {
+              resolve3(is2);
+            }
+          });
+        });
+      }
+      core(path2, options || {}, function(er, is2) {
+        if (er) {
+          if (er.code === "EACCES" || options && options.ignoreErrors) {
+            er = null;
+            is2 = false;
+          }
+        }
+        cb(er, is2);
+      });
+    }
+    function sync(path2, options) {
+      try {
+        return core.sync(path2, options || {});
+      } catch (er) {
+        if (options && options.ignoreErrors || er.code === "EACCES") {
+          return false;
+        } else {
+          throw er;
+        }
+      }
+    }
+  }
+});
+
+// node_modules/.pnpm/which@2.0.2/node_modules/which/which.js
+var require_which = __commonJS({
+  "node_modules/.pnpm/which@2.0.2/node_modules/which/which.js"(exports, module) {
+    var isWindows = process.platform === "win32" || process.env.OSTYPE === "cygwin" || process.env.OSTYPE === "msys";
+    var path2 = __require("path");
+    var COLON = isWindows ? ";" : ":";
+    var isexe = require_isexe();
+    var getNotFoundError = (cmd) => Object.assign(new Error(`not found: ${cmd}`), { code: "ENOENT" });
+    var getPathInfo = (cmd, opt) => {
+      const colon = opt.colon || COLON;
+      const pathEnv = cmd.match(/\//) || isWindows && cmd.match(/\\/) ? [""] : [
+        // windows always checks the cwd first
+        ...isWindows ? [process.cwd()] : [],
+        ...(opt.path || process.env.PATH || /* istanbul ignore next: very unusual */
+        "").split(colon)
+      ];
+      const pathExtExe = isWindows ? opt.pathExt || process.env.PATHEXT || ".EXE;.CMD;.BAT;.COM" : "";
+      const pathExt = isWindows ? pathExtExe.split(colon) : [""];
+      if (isWindows) {
+        if (cmd.indexOf(".") !== -1 && pathExt[0] !== "")
+          pathExt.unshift("");
+      }
+      return {
+        pathEnv,
+        pathExt,
+        pathExtExe
+      };
+    };
+    var which = (cmd, opt, cb) => {
+      if (typeof opt === "function") {
+        cb = opt;
+        opt = {};
+      }
+      if (!opt)
+        opt = {};
+      const { pathEnv, pathExt, pathExtExe } = getPathInfo(cmd, opt);
+      const found = [];
+      const step = (i) => new Promise((resolve3, reject) => {
+        if (i === pathEnv.length)
+          return opt.all && found.length ? resolve3(found) : reject(getNotFoundError(cmd));
+        const ppRaw = pathEnv[i];
+        const pathPart = /^".*"$/.test(ppRaw) ? ppRaw.slice(1, -1) : ppRaw;
+        const pCmd = path2.join(pathPart, cmd);
+        const p = !pathPart && /^\.[\\\/]/.test(cmd) ? cmd.slice(0, 2) + pCmd : pCmd;
+        resolve3(subStep(p, i, 0));
+      });
+      const subStep = (p, i, ii) => new Promise((resolve3, reject) => {
+        if (ii === pathExt.length)
+          return resolve3(step(i + 1));
+        const ext = pathExt[ii];
+        isexe(p + ext, { pathExt: pathExtExe }, (er, is2) => {
+          if (!er && is2) {
+            if (opt.all)
+              found.push(p + ext);
+            else
+              return resolve3(p + ext);
+          }
+          return resolve3(subStep(p, i, ii + 1));
+        });
+      });
+      return cb ? step(0).then((res) => cb(null, res), cb) : step(0);
+    };
+    var whichSync = (cmd, opt) => {
+      opt = opt || {};
+      const { pathEnv, pathExt, pathExtExe } = getPathInfo(cmd, opt);
+      const found = [];
+      for (let i = 0; i < pathEnv.length; i++) {
+        const ppRaw = pathEnv[i];
+        const pathPart = /^".*"$/.test(ppRaw) ? ppRaw.slice(1, -1) : ppRaw;
+        const pCmd = path2.join(pathPart, cmd);
+        const p = !pathPart && /^\.[\\\/]/.test(cmd) ? cmd.slice(0, 2) + pCmd : pCmd;
+        for (let j = 0; j < pathExt.length; j++) {
+          const cur = p + pathExt[j];
+          try {
+            const is2 = isexe.sync(cur, { pathExt: pathExtExe });
+            if (is2) {
+              if (opt.all)
+                found.push(cur);
+              else
+                return cur;
+            }
+          } catch (ex) {
+          }
+        }
+      }
+      if (opt.all && found.length)
+        return found;
+      if (opt.nothrow)
+        return null;
+      throw getNotFoundError(cmd);
+    };
+    module.exports = which;
+    which.sync = whichSync;
+  }
+});
+
+// node_modules/.pnpm/path-key@3.1.1/node_modules/path-key/index.js
+var require_path_key = __commonJS({
+  "node_modules/.pnpm/path-key@3.1.1/node_modules/path-key/index.js"(exports, module) {
+    "use strict";
+    var pathKey = (options = {}) => {
+      const environment = options.env || process.env;
+      const platform = options.platform || process.platform;
+      if (platform !== "win32") {
+        return "PATH";
+      }
+      return Object.keys(environment).reverse().find((key) => key.toUpperCase() === "PATH") || "Path";
+    };
+    module.exports = pathKey;
+    module.exports.default = pathKey;
+  }
+});
+
+// node_modules/.pnpm/cross-spawn@7.1.2/node_modules/cross-spawn/lib/util/resolveCommand.js
+var require_resolveCommand = __commonJS({
+  "node_modules/.pnpm/cross-spawn@7.1.2/node_modules/cross-spawn/lib/util/resolveCommand.js"(exports, module) {
+    "use strict";
+    var path2 = __require("path");
+    var which = require_which();
+    var getPathKey = require_path_key();
+    function getPathExt(env) {
+      const key = Object.keys(env).find((name) => name.toUpperCase() === "PATHEXT");
+      return key ? env[key] : void 0;
+    }
+    function resolveCommandAttempt(parsed, withoutPathExt) {
+      const env = parsed.options.env || process.env;
+      const cwd = process.cwd();
+      const hasCustomCwd = parsed.options.cwd != null;
+      const shouldSwitchCwd = hasCustomCwd && process.chdir !== void 0 && !process.chdir.disabled;
+      if (shouldSwitchCwd) {
+        try {
+          process.chdir(parsed.options.cwd);
+        } catch (err) {
+        }
+      }
+      let resolved;
+      try {
+        resolved = which.sync(parsed.command, {
+          path: env[getPathKey({ env })],
+          pathExt: withoutPathExt ? path2.delimiter : getPathExt(env)
+        });
+      } catch (e) {
+      } finally {
+        if (shouldSwitchCwd) {
+          process.chdir(cwd);
+        }
+      }
+      if (resolved) {
+        resolved = path2.resolve(hasCustomCwd ? parsed.options.cwd : "", resolved);
+      }
+      return resolved;
+    }
+    function resolveCommand(parsed) {
+      return resolveCommandAttempt(parsed) || resolveCommandAttempt(parsed, true);
+    }
+    module.exports = resolveCommand;
+  }
+});
+
+// node_modules/.pnpm/cross-spawn@7.1.2/node_modules/cross-spawn/lib/util/escape.js
+var require_escape = __commonJS({
+  "node_modules/.pnpm/cross-spawn@7.1.2/node_modules/cross-spawn/lib/util/escape.js"(exports, module) {
+    "use strict";
+    var metaCharsRegExp = /([()\][!^"`<>&|;, *?])/g;
+    var lineBreakRegExp = /[\r\n]/;
+    function assertNoLineBreaks(arg) {
+      if (lineBreakRegExp.test(arg)) {
+        throw new TypeError("The command and its arguments cannot contain line breaks when executed through cmd.exe");
+      }
+    }
+    function escapePercent(arg) {
+      return arg.replace(/%/g, "%%cd:~,%");
+    }
+    function quoteArgument(arg, escapedQuote) {
+      let quoted2 = '"';
+      let backslashes = 0;
+      for (const char of arg) {
+        if (char === "\\") {
+          backslashes += 1;
+          continue;
+        }
+        if (char === '"') {
+          quoted2 += "\\".repeat(backslashes * 2) + escapedQuote;
+        } else {
+          quoted2 += "\\".repeat(backslashes) + char;
+        }
+        backslashes = 0;
+      }
+      return `${quoted2}${"\\".repeat(backslashes * 2)}"`;
+    }
+    function escapeCommand(arg) {
+      assertNoLineBreaks(arg);
+      return `"${escapePercent(arg)}"`;
+    }
+    function escapeArgument(arg) {
+      arg = `${arg}`;
+      assertNoLineBreaks(arg);
+      arg = quoteArgument(arg, '\\"');
+      arg = escapePercent(arg.replace(metaCharsRegExp, "^$1"));
+      return arg;
+    }
+    function escapeBatchCommand(arg) {
+      assertNoLineBreaks(arg);
+      return `"${escapePercent(arg)}"`;
+    }
+    function escapeBatchArgument(arg) {
+      arg = `${arg}`;
+      assertNoLineBreaks(arg);
+      return escapePercent(quoteArgument(arg, '""'));
+    }
+    module.exports.command = escapeCommand;
+    module.exports.argument = escapeArgument;
+    module.exports.batchCommand = escapeBatchCommand;
+    module.exports.batchArgument = escapeBatchArgument;
+  }
+});
+
+// node_modules/.pnpm/shebang-regex@3.0.0/node_modules/shebang-regex/index.js
+var require_shebang_regex = __commonJS({
+  "node_modules/.pnpm/shebang-regex@3.0.0/node_modules/shebang-regex/index.js"(exports, module) {
+    "use strict";
+    module.exports = /^#!(.*)/;
+  }
+});
+
+// node_modules/.pnpm/shebang-command@2.0.0/node_modules/shebang-command/index.js
+var require_shebang_command = __commonJS({
+  "node_modules/.pnpm/shebang-command@2.0.0/node_modules/shebang-command/index.js"(exports, module) {
+    "use strict";
+    var shebangRegex = require_shebang_regex();
+    module.exports = (string4 = "") => {
+      const match = string4.match(shebangRegex);
+      if (!match) {
+        return null;
+      }
+      const [path2, argument] = match[0].replace(/#! ?/, "").split(" ");
+      const binary = path2.split("/").pop();
+      if (binary === "env") {
+        return argument;
+      }
+      return argument ? `${binary} ${argument}` : binary;
+    };
+  }
+});
+
+// node_modules/.pnpm/cross-spawn@7.1.2/node_modules/cross-spawn/lib/util/readShebang.js
+var require_readShebang = __commonJS({
+  "node_modules/.pnpm/cross-spawn@7.1.2/node_modules/cross-spawn/lib/util/readShebang.js"(exports, module) {
+    "use strict";
+    var fs2 = __require("fs");
+    var shebangCommand = require_shebang_command();
+    function readShebang(command) {
+      const size = 150;
+      const buffer = Buffer.alloc(size);
+      let fd;
+      try {
+        fd = fs2.openSync(command, "r");
+        fs2.readSync(fd, buffer, 0, size, 0);
+      } catch (e) {
+      } finally {
+        if (fd !== void 0) {
+          try {
+            fs2.closeSync(fd);
+          } catch (e) {
+          }
+        }
+      }
+      return shebangCommand(buffer.toString());
+    }
+    module.exports = readShebang;
+  }
+});
+
+// node_modules/.pnpm/cross-spawn@7.1.2/node_modules/cross-spawn/lib/parse.js
+var require_parse = __commonJS({
+  "node_modules/.pnpm/cross-spawn@7.1.2/node_modules/cross-spawn/lib/parse.js"(exports, module) {
+    "use strict";
+    var path2 = __require("path");
+    var resolveCommand = require_resolveCommand();
+    var escape2 = require_escape();
+    var readShebang = require_readShebang();
+    var isWin = process.platform === "win32";
+    var isExecutableRegExp = /\.(?:com|exe)$/i;
+    var isBatchFileRegExp = /\.(?:bat|cmd)$/i;
+    var trailingDotsAndSpacesRegExp = /[.\s]+$/;
+    function detectShebang(parsed) {
+      parsed.file = resolveCommand(parsed);
+      const shebang = parsed.file && readShebang(parsed.file);
+      if (shebang) {
+        parsed.args.unshift(parsed.file);
+        parsed.command = shebang;
+        return resolveCommand(parsed);
+      }
+      return parsed.file;
+    }
+    function isBatchFile(parsed, commandFile) {
+      if (commandFile) {
+        return isBatchFileRegExp.test(commandFile.replace(trailingDotsAndSpacesRegExp, ""));
+      }
+      const command = parsed.command.replace(trailingDotsAndSpacesRegExp, "");
+      const file2 = command !== parsed.command ? resolveCommand(Object.assign({}, parsed, { command })) : null;
+      return isBatchFileRegExp.test(file2 || command);
+    }
+    function parseNonShell(parsed) {
+      if (!isWin) {
+        return parsed;
+      }
+      parsed.command = parsed.command.replace(/"/g, "");
+      const commandFile = detectShebang(parsed);
+      const needsShell = !isExecutableRegExp.test(commandFile);
+      if (parsed.options.forceShell || needsShell) {
+        parsed.command = path2.normalize(parsed.command);
+        if (isBatchFile(parsed, commandFile)) {
+          parsed.command = escape2.batchCommand(commandFile ? path2.normalize(commandFile) : parsed.command);
+          parsed.args = parsed.args.map((arg) => escape2.batchArgument(arg));
+        } else {
+          parsed.command = escape2.command(parsed.command);
+          parsed.args = parsed.args.map((arg) => escape2.argument(arg));
+        }
+        const shellCommand = [parsed.command].concat(parsed.args).join(" ");
+        parsed.args = ["/d", "/e:on", "/v:off", "/s", "/c", `"${shellCommand}"`];
+        parsed.command = process.env.comspec || "cmd.exe";
+        parsed.options.windowsVerbatimArguments = true;
+      }
+      return parsed;
+    }
+    function parse3(command, args, options) {
+      if (args && !Array.isArray(args)) {
+        options = args;
+        args = null;
+      }
+      args = args ? args.slice(0) : [];
+      options = Object.assign({}, options);
+      const parsed = {
+        command,
+        args,
+        options,
+        file: void 0,
+        original: {
+          command,
+          args
+        }
+      };
+      return options.shell ? parsed : parseNonShell(parsed);
+    }
+    module.exports = parse3;
+  }
+});
+
+// node_modules/.pnpm/cross-spawn@7.1.2/node_modules/cross-spawn/lib/enoent.js
+var require_enoent = __commonJS({
+  "node_modules/.pnpm/cross-spawn@7.1.2/node_modules/cross-spawn/lib/enoent.js"(exports, module) {
+    "use strict";
+    var isWin = process.platform === "win32";
+    function notFoundError(original, syscall) {
+      return Object.assign(new Error(`${syscall} ${original.command} ENOENT`), {
+        code: "ENOENT",
+        errno: "ENOENT",
+        syscall: `${syscall} ${original.command}`,
+        path: original.command,
+        spawnargs: original.args
+      });
+    }
+    function hookChildProcess(cp, parsed) {
+      if (!isWin) {
+        return;
+      }
+      const originalEmit = cp.emit;
+      cp.emit = function(name, arg1) {
+        if (name === "exit") {
+          const err = verifyENOENT(arg1, parsed);
+          if (err) {
+            return originalEmit.call(cp, "error", err);
+          }
+        }
+        return originalEmit.apply(cp, arguments);
+      };
+    }
+    function verifyENOENT(status, parsed) {
+      if (isWin && status === 1 && !parsed.file) {
+        return notFoundError(parsed.original, "spawn");
+      }
+      return null;
+    }
+    function verifyENOENTSync(status, parsed) {
+      if (isWin && status === 1 && !parsed.file) {
+        return notFoundError(parsed.original, "spawnSync");
+      }
+      return null;
+    }
+    module.exports = {
+      hookChildProcess,
+      verifyENOENT,
+      verifyENOENTSync,
+      notFoundError
+    };
+  }
+});
+
+// node_modules/.pnpm/cross-spawn@7.1.2/node_modules/cross-spawn/index.js
+var require_cross_spawn = __commonJS({
+  "node_modules/.pnpm/cross-spawn@7.1.2/node_modules/cross-spawn/index.js"(exports, module) {
+    "use strict";
+    var cp = __require("child_process");
+    var parse3 = require_parse();
+    var enoent = require_enoent();
+    function spawn3(command, args, options) {
+      const parsed = parse3(command, args, options);
+      const spawned = cp.spawn(parsed.command, parsed.args, parsed.options);
+      enoent.hookChildProcess(spawned, parsed);
+      return spawned;
+    }
+    function spawnSync(command, args, options) {
+      const parsed = parse3(command, args, options);
+      const result = cp.spawnSync(parsed.command, parsed.args, parsed.options);
+      result.error = result.error || enoent.verifyENOENTSync(result.status, parsed);
+      return result;
+    }
+    module.exports = spawn3;
+    module.exports.spawn = spawn3;
+    module.exports.sync = spawnSync;
+    module.exports._parse = parse3;
+    module.exports._enoent = enoent;
+  }
+});
+
 // src/server.mjs
-import { spawn } from "node:child_process";
+import { spawn as spawn2 } from "node:child_process";
+import { constants as fsConstants } from "node:fs";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -54157,6 +54720,919 @@ var AjvJsonSchemaValidator = class {
   }
 };
 
+// node_modules/.pnpm/@modelcontextprotocol+sdk@1.32.3_zod@4.6.6/node_modules/@modelcontextprotocol/sdk/dist/esm/experimental/tasks/client.js
+var ExperimentalClientTasks = class {
+  constructor(_client) {
+    this._client = _client;
+  }
+  /**
+   * Calls a tool and returns an AsyncGenerator that yields response messages.
+   * The generator is guaranteed to end with either a 'result' or 'error' message.
+   *
+   * This method provides streaming access to tool execution, allowing you to
+   * observe intermediate task status updates for long-running tool calls.
+   * Automatically validates structured output if the tool has an outputSchema.
+   *
+   * @example
+   * ```typescript
+   * const stream = client.experimental.tasks.callToolStream({ name: 'myTool', arguments: {} });
+   * for await (const message of stream) {
+   *   switch (message.type) {
+   *     case 'taskCreated':
+   *       console.log('Tool execution started:', message.task.taskId);
+   *       break;
+   *     case 'taskStatus':
+   *       console.log('Tool status:', message.task.status);
+   *       break;
+   *     case 'result':
+   *       console.log('Tool result:', message.result);
+   *       break;
+   *     case 'error':
+   *       console.error('Tool error:', message.error);
+   *       break;
+   *   }
+   * }
+   * ```
+   *
+   * @param params - Tool call parameters (name and arguments)
+   * @param resultSchema - Zod schema for validating the result (defaults to CallToolResultSchema)
+   * @param options - Optional request options (timeout, signal, task creation params, etc.)
+   * @returns AsyncGenerator that yields ResponseMessage objects
+   *
+   * @experimental
+   */
+  async *callToolStream(params, resultSchema = CallToolResultSchema, options) {
+    const clientInternal = this._client;
+    const optionsWithTask = {
+      ...options,
+      // We check if the tool is known to be a task during auto-configuration, but assume
+      // the caller knows what they're doing if they pass this explicitly
+      task: options?.task ?? (clientInternal.isToolTask(params.name) ? {} : void 0)
+    };
+    const stream = clientInternal.requestStream({ method: "tools/call", params }, resultSchema, optionsWithTask);
+    const validator = clientInternal.getToolOutputValidator(params.name);
+    for await (const message of stream) {
+      if (message.type === "result" && validator) {
+        const result = message.result;
+        if (!result.structuredContent && !result.isError) {
+          yield {
+            type: "error",
+            error: new McpError(ErrorCode.InvalidRequest, `Tool ${params.name} has an output schema but did not return structured content`)
+          };
+          return;
+        }
+        if (result.structuredContent) {
+          try {
+            const validationResult = validator(result.structuredContent);
+            if (!validationResult.valid) {
+              yield {
+                type: "error",
+                error: new McpError(ErrorCode.InvalidParams, `Structured content does not match the tool's output schema: ${validationResult.errorMessage}`)
+              };
+              return;
+            }
+          } catch (error62) {
+            if (error62 instanceof McpError) {
+              yield { type: "error", error: error62 };
+              return;
+            }
+            yield {
+              type: "error",
+              error: new McpError(ErrorCode.InvalidParams, `Failed to validate structured content: ${error62 instanceof Error ? error62.message : String(error62)}`)
+            };
+            return;
+          }
+        }
+      }
+      yield message;
+    }
+  }
+  /**
+   * Gets the current status of a task.
+   *
+   * @param taskId - The task identifier
+   * @param options - Optional request options
+   * @returns The task status
+   *
+   * @experimental
+   */
+  async getTask(taskId, options) {
+    return this._client.getTask({ taskId }, options);
+  }
+  /**
+   * Retrieves the result of a completed task.
+   *
+   * @param taskId - The task identifier
+   * @param resultSchema - Zod schema for validating the result
+   * @param options - Optional request options
+   * @returns The task result
+   *
+   * @experimental
+   */
+  async getTaskResult(taskId, resultSchema, options) {
+    return this._client.getTaskResult({ taskId }, resultSchema, options);
+  }
+  /**
+   * Lists tasks with optional pagination.
+   *
+   * @param cursor - Optional pagination cursor
+   * @param options - Optional request options
+   * @returns List of tasks with optional next cursor
+   *
+   * @experimental
+   */
+  async listTasks(cursor, options) {
+    return this._client.listTasks(cursor ? { cursor } : void 0, options);
+  }
+  /**
+   * Cancels a running task.
+   *
+   * @param taskId - The task identifier
+   * @param options - Optional request options
+   *
+   * @experimental
+   */
+  async cancelTask(taskId, options) {
+    return this._client.cancelTask({ taskId }, options);
+  }
+  /**
+   * Sends a request and returns an AsyncGenerator that yields response messages.
+   * The generator is guaranteed to end with either a 'result' or 'error' message.
+   *
+   * This method provides streaming access to request processing, allowing you to
+   * observe intermediate task status updates for task-augmented requests.
+   *
+   * @param request - The request to send
+   * @param resultSchema - Zod schema for validating the result
+   * @param options - Optional request options (timeout, signal, task creation params, etc.)
+   * @returns AsyncGenerator that yields ResponseMessage objects
+   *
+   * @experimental
+   */
+  requestStream(request, resultSchema, options) {
+    return this._client.requestStream(request, resultSchema, options);
+  }
+};
+
+// node_modules/.pnpm/@modelcontextprotocol+sdk@1.32.3_zod@4.6.6/node_modules/@modelcontextprotocol/sdk/dist/esm/experimental/tasks/helpers.js
+function assertToolsCallTaskCapability(requests, method, entityName) {
+  if (!requests) {
+    throw new Error(`${entityName} does not support task creation (required for ${method})`);
+  }
+  switch (method) {
+    case "tools/call":
+      if (!requests.tools?.call) {
+        throw new Error(`${entityName} does not support task creation for tools/call (required for ${method})`);
+      }
+      break;
+    default:
+      break;
+  }
+}
+function assertClientRequestTaskCapability(requests, method, entityName) {
+  if (!requests) {
+    throw new Error(`${entityName} does not support task creation (required for ${method})`);
+  }
+  switch (method) {
+    case "sampling/createMessage":
+      if (!requests.sampling?.createMessage) {
+        throw new Error(`${entityName} does not support task creation for sampling/createMessage (required for ${method})`);
+      }
+      break;
+    case "elicitation/create":
+      if (!requests.elicitation?.create) {
+        throw new Error(`${entityName} does not support task creation for elicitation/create (required for ${method})`);
+      }
+      break;
+    default:
+      break;
+  }
+}
+
+// node_modules/.pnpm/@modelcontextprotocol+sdk@1.32.3_zod@4.6.6/node_modules/@modelcontextprotocol/sdk/dist/esm/client/index.js
+function applyElicitationDefaults(schema, data) {
+  if (!schema || data === null || typeof data !== "object")
+    return;
+  if (schema.type === "object" && schema.properties && typeof schema.properties === "object") {
+    const obj = data;
+    const props = schema.properties;
+    for (const key of Object.keys(props)) {
+      const propSchema = props[key];
+      if (obj[key] === void 0 && Object.prototype.hasOwnProperty.call(propSchema, "default")) {
+        obj[key] = propSchema.default;
+      }
+      if (obj[key] !== void 0) {
+        applyElicitationDefaults(propSchema, obj[key]);
+      }
+    }
+  }
+  if (Array.isArray(schema.anyOf)) {
+    for (const sub of schema.anyOf) {
+      if (typeof sub !== "boolean") {
+        applyElicitationDefaults(sub, data);
+      }
+    }
+  }
+  if (Array.isArray(schema.oneOf)) {
+    for (const sub of schema.oneOf) {
+      if (typeof sub !== "boolean") {
+        applyElicitationDefaults(sub, data);
+      }
+    }
+  }
+}
+function getSupportedElicitationModes(capabilities) {
+  if (!capabilities) {
+    return { supportsFormMode: false, supportsUrlMode: false };
+  }
+  const hasFormCapability = capabilities.form !== void 0;
+  const hasUrlCapability = capabilities.url !== void 0;
+  const supportsFormMode = hasFormCapability || !hasFormCapability && !hasUrlCapability;
+  const supportsUrlMode = hasUrlCapability;
+  return { supportsFormMode, supportsUrlMode };
+}
+var Client = class extends Protocol {
+  /**
+   * Initializes this client with the given name and version information.
+   */
+  constructor(_clientInfo, options) {
+    super(options);
+    this._clientInfo = _clientInfo;
+    this._cachedToolOutputValidators = /* @__PURE__ */ new Map();
+    this._cachedKnownTaskTools = /* @__PURE__ */ new Set();
+    this._cachedRequiredTaskTools = /* @__PURE__ */ new Set();
+    this._listChangedDebounceTimers = /* @__PURE__ */ new Map();
+    this._capabilities = options?.capabilities ?? {};
+    this._jsonSchemaValidator = options?.jsonSchemaValidator ?? new AjvJsonSchemaValidator();
+    if (options?.listChanged) {
+      this._pendingListChangedConfig = options.listChanged;
+    }
+  }
+  /**
+   * Set up handlers for list changed notifications based on config and server capabilities.
+   * This should only be called after initialization when server capabilities are known.
+   * Handlers are silently skipped if the server doesn't advertise the corresponding listChanged capability.
+   * @internal
+   */
+  _setupListChangedHandlers(config2) {
+    if (config2.tools && this._serverCapabilities?.tools?.listChanged) {
+      this._setupListChangedHandler("tools", ToolListChangedNotificationSchema, config2.tools, async () => {
+        const result = await this.listTools();
+        return result.tools;
+      });
+    }
+    if (config2.prompts && this._serverCapabilities?.prompts?.listChanged) {
+      this._setupListChangedHandler("prompts", PromptListChangedNotificationSchema, config2.prompts, async () => {
+        const result = await this.listPrompts();
+        return result.prompts;
+      });
+    }
+    if (config2.resources && this._serverCapabilities?.resources?.listChanged) {
+      this._setupListChangedHandler("resources", ResourceListChangedNotificationSchema, config2.resources, async () => {
+        const result = await this.listResources();
+        return result.resources;
+      });
+    }
+  }
+  /**
+   * Access experimental features.
+   *
+   * WARNING: These APIs are experimental and may change without notice.
+   *
+   * @experimental
+   */
+  get experimental() {
+    if (!this._experimental) {
+      this._experimental = {
+        tasks: new ExperimentalClientTasks(this)
+      };
+    }
+    return this._experimental;
+  }
+  /**
+   * Registers new capabilities. This can only be called before connecting to a transport.
+   *
+   * The new capabilities will be merged with any existing capabilities previously given (e.g., at initialization).
+   */
+  registerCapabilities(capabilities) {
+    if (this.transport) {
+      throw new Error("Cannot register capabilities after connecting to transport");
+    }
+    this._capabilities = mergeCapabilities(this._capabilities, capabilities);
+  }
+  /**
+   * Override request handler registration to enforce client-side validation for elicitation.
+   */
+  setRequestHandler(requestSchema, handler) {
+    const shape = getObjectShape(requestSchema);
+    const methodSchema = shape?.method;
+    if (!methodSchema) {
+      throw new Error("Schema is missing a method literal");
+    }
+    const methodValue = getLiteralValue(methodSchema);
+    if (typeof methodValue !== "string") {
+      throw new Error("Schema method literal must be a string");
+    }
+    const method = methodValue;
+    if (method === "elicitation/create") {
+      const wrappedHandler = async (request, extra2) => {
+        const validatedRequest = safeParse3(ElicitRequestSchema, request);
+        if (!validatedRequest.success) {
+          const errorMessage3 = validatedRequest.error instanceof Error ? validatedRequest.error.message : String(validatedRequest.error);
+          throw new McpError(ErrorCode.InvalidParams, `Invalid elicitation request: ${errorMessage3}`);
+        }
+        const { params } = validatedRequest.data;
+        params.mode = params.mode ?? "form";
+        const { supportsFormMode, supportsUrlMode } = getSupportedElicitationModes(this._capabilities.elicitation);
+        if (params.mode === "form" && !supportsFormMode) {
+          throw new McpError(ErrorCode.InvalidParams, "Client does not support form-mode elicitation requests");
+        }
+        if (params.mode === "url" && !supportsUrlMode) {
+          throw new McpError(ErrorCode.InvalidParams, "Client does not support URL-mode elicitation requests");
+        }
+        const result = await Promise.resolve(handler(request, extra2));
+        if (params.task) {
+          const taskValidationResult = safeParse3(CreateTaskResultSchema, result);
+          if (!taskValidationResult.success) {
+            const errorMessage3 = taskValidationResult.error instanceof Error ? taskValidationResult.error.message : String(taskValidationResult.error);
+            throw new McpError(ErrorCode.InvalidParams, `Invalid task creation result: ${errorMessage3}`);
+          }
+          return taskValidationResult.data;
+        }
+        const validationResult = safeParse3(ElicitResultSchema, result);
+        if (!validationResult.success) {
+          const errorMessage3 = validationResult.error instanceof Error ? validationResult.error.message : String(validationResult.error);
+          throw new McpError(ErrorCode.InvalidParams, `Invalid elicitation result: ${errorMessage3}`);
+        }
+        const validatedResult = validationResult.data;
+        const requestedSchema = params.mode === "form" ? params.requestedSchema : void 0;
+        if (params.mode === "form" && validatedResult.action === "accept" && validatedResult.content && requestedSchema) {
+          if (this._capabilities.elicitation?.form?.applyDefaults) {
+            try {
+              applyElicitationDefaults(requestedSchema, validatedResult.content);
+            } catch {
+            }
+          }
+        }
+        return validatedResult;
+      };
+      return super.setRequestHandler(requestSchema, wrappedHandler);
+    }
+    if (method === "sampling/createMessage") {
+      const wrappedHandler = async (request, extra2) => {
+        const validatedRequest = safeParse3(CreateMessageRequestSchema, request);
+        if (!validatedRequest.success) {
+          const errorMessage3 = validatedRequest.error instanceof Error ? validatedRequest.error.message : String(validatedRequest.error);
+          throw new McpError(ErrorCode.InvalidParams, `Invalid sampling request: ${errorMessage3}`);
+        }
+        const { params } = validatedRequest.data;
+        const result = await Promise.resolve(handler(request, extra2));
+        if (params.task) {
+          const taskValidationResult = safeParse3(CreateTaskResultSchema, result);
+          if (!taskValidationResult.success) {
+            const errorMessage3 = taskValidationResult.error instanceof Error ? taskValidationResult.error.message : String(taskValidationResult.error);
+            throw new McpError(ErrorCode.InvalidParams, `Invalid task creation result: ${errorMessage3}`);
+          }
+          return taskValidationResult.data;
+        }
+        const hasTools = params.tools || params.toolChoice;
+        const resultSchema = hasTools ? CreateMessageResultWithToolsSchema : CreateMessageResultSchema;
+        const validationResult = safeParse3(resultSchema, result);
+        if (!validationResult.success) {
+          const errorMessage3 = validationResult.error instanceof Error ? validationResult.error.message : String(validationResult.error);
+          throw new McpError(ErrorCode.InvalidParams, `Invalid sampling result: ${errorMessage3}`);
+        }
+        return validationResult.data;
+      };
+      return super.setRequestHandler(requestSchema, wrappedHandler);
+    }
+    return super.setRequestHandler(requestSchema, handler);
+  }
+  assertCapability(capability, method) {
+    if (!this._serverCapabilities?.[capability]) {
+      throw new Error(`Server does not support ${capability} (required for ${method})`);
+    }
+  }
+  async connect(transport, options) {
+    await super.connect(transport);
+    if (transport.sessionId !== void 0) {
+      return;
+    }
+    try {
+      const result = await this.request({
+        method: "initialize",
+        params: {
+          protocolVersion: LATEST_PROTOCOL_VERSION,
+          capabilities: this._capabilities,
+          clientInfo: this._clientInfo
+        }
+      }, InitializeResultSchema, options);
+      if (result === void 0) {
+        throw new Error(`Server sent invalid initialize result: ${result}`);
+      }
+      if (!SUPPORTED_PROTOCOL_VERSIONS.includes(result.protocolVersion)) {
+        throw new Error(`Server's protocol version is not supported: ${result.protocolVersion}`);
+      }
+      this._serverCapabilities = result.capabilities;
+      this._serverVersion = result.serverInfo;
+      if (transport.setProtocolVersion) {
+        transport.setProtocolVersion(result.protocolVersion);
+      }
+      this._instructions = result.instructions;
+      await this.notification({
+        method: "notifications/initialized"
+      });
+      if (this._pendingListChangedConfig) {
+        this._setupListChangedHandlers(this._pendingListChangedConfig);
+        this._pendingListChangedConfig = void 0;
+      }
+    } catch (error62) {
+      void this.close();
+      throw error62;
+    }
+  }
+  /**
+   * After initialization has completed, this will be populated with the server's reported capabilities.
+   */
+  getServerCapabilities() {
+    return this._serverCapabilities;
+  }
+  /**
+   * After initialization has completed, this will be populated with information about the server's name and version.
+   */
+  getServerVersion() {
+    return this._serverVersion;
+  }
+  /**
+   * After initialization has completed, this may be populated with information about the server's instructions.
+   */
+  getInstructions() {
+    return this._instructions;
+  }
+  assertCapabilityForMethod(method) {
+    switch (method) {
+      case "logging/setLevel":
+        if (!this._serverCapabilities?.logging) {
+          throw new Error(`Server does not support logging (required for ${method})`);
+        }
+        break;
+      case "prompts/get":
+      case "prompts/list":
+        if (!this._serverCapabilities?.prompts) {
+          throw new Error(`Server does not support prompts (required for ${method})`);
+        }
+        break;
+      case "resources/list":
+      case "resources/templates/list":
+      case "resources/read":
+      case "resources/subscribe":
+      case "resources/unsubscribe":
+        if (!this._serverCapabilities?.resources) {
+          throw new Error(`Server does not support resources (required for ${method})`);
+        }
+        if (method === "resources/subscribe" && !this._serverCapabilities.resources.subscribe) {
+          throw new Error(`Server does not support resource subscriptions (required for ${method})`);
+        }
+        break;
+      case "tools/call":
+      case "tools/list":
+        if (!this._serverCapabilities?.tools) {
+          throw new Error(`Server does not support tools (required for ${method})`);
+        }
+        break;
+      case "completion/complete":
+        if (!this._serverCapabilities?.completions) {
+          throw new Error(`Server does not support completions (required for ${method})`);
+        }
+        break;
+      case "initialize":
+        break;
+      case "ping":
+        break;
+    }
+  }
+  assertNotificationCapability(method) {
+    switch (method) {
+      case "notifications/roots/list_changed":
+        if (!this._capabilities.roots?.listChanged) {
+          throw new Error(`Client does not support roots list changed notifications (required for ${method})`);
+        }
+        break;
+      case "notifications/initialized":
+        break;
+      case "notifications/cancelled":
+        break;
+      case "notifications/progress":
+        break;
+    }
+  }
+  assertRequestHandlerCapability(method) {
+    if (!this._capabilities) {
+      return;
+    }
+    switch (method) {
+      case "sampling/createMessage":
+        if (!this._capabilities.sampling) {
+          throw new Error(`Client does not support sampling capability (required for ${method})`);
+        }
+        break;
+      case "elicitation/create":
+        if (!this._capabilities.elicitation) {
+          throw new Error(`Client does not support elicitation capability (required for ${method})`);
+        }
+        break;
+      case "roots/list":
+        if (!this._capabilities.roots) {
+          throw new Error(`Client does not support roots capability (required for ${method})`);
+        }
+        break;
+      case "tasks/get":
+      case "tasks/list":
+      case "tasks/result":
+      case "tasks/cancel":
+        if (!this._capabilities.tasks) {
+          throw new Error(`Client does not support tasks capability (required for ${method})`);
+        }
+        break;
+      case "ping":
+        break;
+    }
+  }
+  assertTaskCapability(method) {
+    assertToolsCallTaskCapability(this._serverCapabilities?.tasks?.requests, method, "Server");
+  }
+  assertTaskHandlerCapability(method) {
+    if (!this._capabilities) {
+      return;
+    }
+    assertClientRequestTaskCapability(this._capabilities.tasks?.requests, method, "Client");
+  }
+  async ping(options) {
+    return this.request({ method: "ping" }, EmptyResultSchema, options);
+  }
+  async complete(params, options) {
+    return this.request({ method: "completion/complete", params }, CompleteResultSchema, options);
+  }
+  async setLoggingLevel(level, options) {
+    return this.request({ method: "logging/setLevel", params: { level } }, EmptyResultSchema, options);
+  }
+  async getPrompt(params, options) {
+    return this.request({ method: "prompts/get", params }, GetPromptResultSchema, options);
+  }
+  async listPrompts(params, options) {
+    return this.request({ method: "prompts/list", params }, ListPromptsResultSchema, options);
+  }
+  async listResources(params, options) {
+    return this.request({ method: "resources/list", params }, ListResourcesResultSchema, options);
+  }
+  async listResourceTemplates(params, options) {
+    return this.request({ method: "resources/templates/list", params }, ListResourceTemplatesResultSchema, options);
+  }
+  async readResource(params, options) {
+    return this.request({ method: "resources/read", params }, ReadResourceResultSchema, options);
+  }
+  async subscribeResource(params, options) {
+    return this.request({ method: "resources/subscribe", params }, EmptyResultSchema, options);
+  }
+  async unsubscribeResource(params, options) {
+    return this.request({ method: "resources/unsubscribe", params }, EmptyResultSchema, options);
+  }
+  /**
+   * Calls a tool and waits for the result. Automatically validates structured output if the tool has an outputSchema.
+   *
+   * For task-based execution with streaming behavior, use client.experimental.tasks.callToolStream() instead.
+   */
+  async callTool(params, resultSchema = CallToolResultSchema, options) {
+    if (this.isToolTaskRequired(params.name)) {
+      throw new McpError(ErrorCode.InvalidRequest, `Tool "${params.name}" requires task-based execution. Use client.experimental.tasks.callToolStream() instead.`);
+    }
+    const result = await this.request({ method: "tools/call", params }, resultSchema, options);
+    const validator = this.getToolOutputValidator(params.name);
+    if (validator) {
+      if (!result.structuredContent && !result.isError) {
+        throw new McpError(ErrorCode.InvalidRequest, `Tool ${params.name} has an output schema but did not return structured content`);
+      }
+      if (result.structuredContent) {
+        try {
+          const validationResult = validator(result.structuredContent);
+          if (!validationResult.valid) {
+            throw new McpError(ErrorCode.InvalidParams, `Structured content does not match the tool's output schema: ${validationResult.errorMessage}`);
+          }
+        } catch (error62) {
+          if (error62 instanceof McpError) {
+            throw error62;
+          }
+          throw new McpError(ErrorCode.InvalidParams, `Failed to validate structured content: ${error62 instanceof Error ? error62.message : String(error62)}`);
+        }
+      }
+    }
+    return result;
+  }
+  isToolTask(toolName) {
+    if (!this._serverCapabilities?.tasks?.requests?.tools?.call) {
+      return false;
+    }
+    return this._cachedKnownTaskTools.has(toolName);
+  }
+  /**
+   * Check if a tool requires task-based execution.
+   * Unlike isToolTask which includes 'optional' tools, this only checks for 'required'.
+   */
+  isToolTaskRequired(toolName) {
+    return this._cachedRequiredTaskTools.has(toolName);
+  }
+  /**
+   * Cache validators for tool output schemas.
+   * Called after listTools() to pre-compile validators for better performance.
+   */
+  cacheToolMetadata(tools) {
+    this._cachedToolOutputValidators.clear();
+    this._cachedKnownTaskTools.clear();
+    this._cachedRequiredTaskTools.clear();
+    for (const tool of tools) {
+      if (tool.outputSchema) {
+        const toolValidator = this._jsonSchemaValidator.getValidator(tool.outputSchema);
+        this._cachedToolOutputValidators.set(tool.name, toolValidator);
+      }
+      const taskSupport = tool.execution?.taskSupport;
+      if (taskSupport === "required" || taskSupport === "optional") {
+        this._cachedKnownTaskTools.add(tool.name);
+      }
+      if (taskSupport === "required") {
+        this._cachedRequiredTaskTools.add(tool.name);
+      }
+    }
+  }
+  /**
+   * Get cached validator for a tool
+   */
+  getToolOutputValidator(toolName) {
+    return this._cachedToolOutputValidators.get(toolName);
+  }
+  async listTools(params, options) {
+    const result = await this.request({ method: "tools/list", params }, ListToolsResultSchema, options);
+    this.cacheToolMetadata(result.tools);
+    return result;
+  }
+  /**
+   * Set up a single list changed handler.
+   * @internal
+   */
+  _setupListChangedHandler(listType, notificationSchema, options, fetcher) {
+    const parseResult = ListChangedOptionsBaseSchema.safeParse(options);
+    if (!parseResult.success) {
+      throw new Error(`Invalid ${listType} listChanged options: ${parseResult.error.message}`);
+    }
+    if (typeof options.onChanged !== "function") {
+      throw new Error(`Invalid ${listType} listChanged options: onChanged must be a function`);
+    }
+    const { autoRefresh, debounceMs } = parseResult.data;
+    const { onChanged } = options;
+    const refresh = async () => {
+      if (!autoRefresh) {
+        onChanged(null, null);
+        return;
+      }
+      try {
+        const items = await fetcher();
+        onChanged(null, items);
+      } catch (e) {
+        const error62 = e instanceof Error ? e : new Error(String(e));
+        onChanged(error62, null);
+      }
+    };
+    const handler = () => {
+      if (debounceMs) {
+        const existingTimer = this._listChangedDebounceTimers.get(listType);
+        if (existingTimer) {
+          clearTimeout(existingTimer);
+        }
+        const timer = setTimeout(refresh, debounceMs);
+        this._listChangedDebounceTimers.set(listType, timer);
+      } else {
+        refresh();
+      }
+    };
+    this.setNotificationHandler(notificationSchema, handler);
+  }
+  async sendRootsListChanged() {
+    return this.notification({ method: "notifications/roots/list_changed" });
+  }
+};
+
+// node_modules/.pnpm/@modelcontextprotocol+sdk@1.32.3_zod@4.6.6/node_modules/@modelcontextprotocol/sdk/dist/esm/client/stdio.js
+var import_cross_spawn = __toESM(require_cross_spawn(), 1);
+import process2 from "node:process";
+import { PassThrough } from "node:stream";
+
+// node_modules/.pnpm/@modelcontextprotocol+sdk@1.32.3_zod@4.6.6/node_modules/@modelcontextprotocol/sdk/dist/esm/shared/stdio.js
+var STDIO_DEFAULT_MAX_BUFFER_SIZE = 10 * 1024 * 1024;
+var ReadBuffer = class {
+  constructor(options) {
+    this._maxBufferSize = options?.maxBufferSize ?? STDIO_DEFAULT_MAX_BUFFER_SIZE;
+  }
+  append(chunk) {
+    const newSize = (this._buffer?.length ?? 0) + chunk.length;
+    if (newSize > this._maxBufferSize) {
+      this.clear();
+      throw new Error(`ReadBuffer exceeded maximum size of ${this._maxBufferSize} bytes`);
+    }
+    this._buffer = this._buffer ? Buffer.concat([this._buffer, chunk]) : chunk;
+  }
+  readMessage() {
+    if (!this._buffer) {
+      return null;
+    }
+    const index = this._buffer.indexOf("\n");
+    if (index === -1) {
+      return null;
+    }
+    const line = this._buffer.toString("utf8", 0, index).replace(/\r$/, "");
+    this._buffer = this._buffer.subarray(index + 1);
+    return deserializeMessage(line);
+  }
+  clear() {
+    this._buffer = void 0;
+  }
+};
+function deserializeMessage(line) {
+  return JSONRPCMessageSchema.parse(JSON.parse(line));
+}
+function serializeMessage(message) {
+  return JSON.stringify(message) + "\n";
+}
+
+// node_modules/.pnpm/@modelcontextprotocol+sdk@1.32.3_zod@4.6.6/node_modules/@modelcontextprotocol/sdk/dist/esm/client/stdio.js
+var DEFAULT_INHERITED_ENV_VARS = process2.platform === "win32" ? [
+  "APPDATA",
+  "HOMEDRIVE",
+  "HOMEPATH",
+  "LOCALAPPDATA",
+  "PATH",
+  "PROCESSOR_ARCHITECTURE",
+  "SYSTEMDRIVE",
+  "SYSTEMROOT",
+  "TEMP",
+  "USERNAME",
+  "USERPROFILE",
+  "PROGRAMFILES"
+] : (
+  /* list inspired by the default env inheritance of sudo */
+  ["HOME", "LOGNAME", "PATH", "SHELL", "TERM", "USER"]
+);
+function getDefaultEnvironment() {
+  const env = {};
+  for (const key of DEFAULT_INHERITED_ENV_VARS) {
+    const value = process2.env[key];
+    if (value === void 0) {
+      continue;
+    }
+    if (value.startsWith("()")) {
+      continue;
+    }
+    env[key] = value;
+  }
+  return env;
+}
+var StdioClientTransport = class {
+  constructor(server) {
+    this._stderrStream = null;
+    this._serverParams = server;
+    this._readBuffer = new ReadBuffer({ maxBufferSize: server.maxBufferSize });
+    if (server.stderr === "pipe" || server.stderr === "overlapped") {
+      this._stderrStream = new PassThrough();
+    }
+  }
+  /**
+   * Starts the server process and prepares to communicate with it.
+   */
+  async start() {
+    if (this._process) {
+      throw new Error("StdioClientTransport already started! If using Client class, note that connect() calls start() automatically.");
+    }
+    return new Promise((resolve3, reject) => {
+      this._process = (0, import_cross_spawn.default)(this._serverParams.command, this._serverParams.args ?? [], {
+        // merge default env with server env because mcp server needs some env vars
+        env: {
+          ...getDefaultEnvironment(),
+          ...this._serverParams.env
+        },
+        stdio: ["pipe", "pipe", this._serverParams.stderr ?? "inherit"],
+        shell: false,
+        windowsHide: process2.platform === "win32",
+        cwd: this._serverParams.cwd
+      });
+      this._process.on("error", (error62) => {
+        reject(error62);
+        this.onerror?.(error62);
+      });
+      this._process.on("spawn", () => {
+        resolve3();
+      });
+      this._process.on("close", (_code) => {
+        this._process = void 0;
+        this.onclose?.();
+      });
+      this._process.stdin?.on("error", (error62) => {
+        this.onerror?.(error62);
+      });
+      this._process.stdout?.on("data", (chunk) => {
+        try {
+          this._readBuffer.append(chunk);
+          this.processReadBuffer();
+        } catch (error62) {
+          this.onerror?.(error62);
+          this.close().catch(() => {
+          });
+        }
+      });
+      this._process.stdout?.on("error", (error62) => {
+        this.onerror?.(error62);
+      });
+      if (this._stderrStream && this._process.stderr) {
+        this._process.stderr.pipe(this._stderrStream);
+      }
+    });
+  }
+  /**
+   * The stderr stream of the child process, if `StdioServerParameters.stderr` was set to "pipe" or "overlapped".
+   *
+   * If stderr piping was requested, a PassThrough stream is returned _immediately_, allowing callers to
+   * attach listeners before the start method is invoked. This prevents loss of any early
+   * error output emitted by the child process.
+   */
+  get stderr() {
+    if (this._stderrStream) {
+      return this._stderrStream;
+    }
+    return this._process?.stderr ?? null;
+  }
+  /**
+   * The child process pid spawned by this transport.
+   *
+   * This is only available after the transport has been started.
+   */
+  get pid() {
+    return this._process?.pid ?? null;
+  }
+  processReadBuffer() {
+    while (true) {
+      try {
+        const message = this._readBuffer.readMessage();
+        if (message === null) {
+          break;
+        }
+        this.onmessage?.(message);
+      } catch (error62) {
+        this.onerror?.(error62);
+      }
+    }
+  }
+  async close() {
+    if (this._process) {
+      const processToClose = this._process;
+      this._process = void 0;
+      const closePromise = new Promise((resolve3) => {
+        processToClose.once("close", () => {
+          resolve3();
+        });
+      });
+      try {
+        processToClose.stdin?.end();
+      } catch {
+      }
+      await Promise.race([closePromise, new Promise((resolve3) => setTimeout(resolve3, 2e3).unref())]);
+      if (processToClose.exitCode === null) {
+        try {
+          processToClose.kill("SIGTERM");
+        } catch {
+        }
+        await Promise.race([closePromise, new Promise((resolve3) => setTimeout(resolve3, 2e3).unref())]);
+      }
+      if (processToClose.exitCode === null) {
+        try {
+          processToClose.kill("SIGKILL");
+        } catch {
+        }
+      }
+    }
+    this._readBuffer.clear();
+  }
+  send(message) {
+    return new Promise((resolve3) => {
+      if (!this._process?.stdin) {
+        throw new Error("Not connected");
+      }
+      const json2 = serializeMessage(message);
+      if (this._process.stdin.write(json2)) {
+        resolve3();
+      } else {
+        this._process.stdin.once("drain", resolve3);
+      }
+    });
+  }
+};
+
 // node_modules/.pnpm/@modelcontextprotocol+sdk@1.32.3_zod@4.6.6/node_modules/@modelcontextprotocol/sdk/dist/esm/experimental/tasks/server.js
 var ExperimentalServerTasks = class {
   constructor(_server) {
@@ -54369,41 +55845,6 @@ var ExperimentalServerTasks = class {
     return this._server.cancelTask({ taskId }, options);
   }
 };
-
-// node_modules/.pnpm/@modelcontextprotocol+sdk@1.32.3_zod@4.6.6/node_modules/@modelcontextprotocol/sdk/dist/esm/experimental/tasks/helpers.js
-function assertToolsCallTaskCapability(requests, method, entityName) {
-  if (!requests) {
-    throw new Error(`${entityName} does not support task creation (required for ${method})`);
-  }
-  switch (method) {
-    case "tools/call":
-      if (!requests.tools?.call) {
-        throw new Error(`${entityName} does not support task creation for tools/call (required for ${method})`);
-      }
-      break;
-    default:
-      break;
-  }
-}
-function assertClientRequestTaskCapability(requests, method, entityName) {
-  if (!requests) {
-    throw new Error(`${entityName} does not support task creation (required for ${method})`);
-  }
-  switch (method) {
-    case "sampling/createMessage":
-      if (!requests.sampling?.createMessage) {
-        throw new Error(`${entityName} does not support task creation for sampling/createMessage (required for ${method})`);
-      }
-      break;
-    case "elicitation/create":
-      if (!requests.elicitation?.create) {
-        throw new Error(`${entityName} does not support task creation for elicitation/create (required for ${method})`);
-      }
-      break;
-    default:
-      break;
-  }
-}
 
 // node_modules/.pnpm/@modelcontextprotocol+sdk@1.32.3_zod@4.6.6/node_modules/@modelcontextprotocol/sdk/dist/esm/server/index.js
 var Server = class extends Protocol {
@@ -55705,48 +57146,9 @@ var EMPTY_COMPLETION_RESULT = {
 };
 
 // node_modules/.pnpm/@modelcontextprotocol+sdk@1.32.3_zod@4.6.6/node_modules/@modelcontextprotocol/sdk/dist/esm/server/stdio.js
-import process2 from "node:process";
-
-// node_modules/.pnpm/@modelcontextprotocol+sdk@1.32.3_zod@4.6.6/node_modules/@modelcontextprotocol/sdk/dist/esm/shared/stdio.js
-var STDIO_DEFAULT_MAX_BUFFER_SIZE = 10 * 1024 * 1024;
-var ReadBuffer = class {
-  constructor(options) {
-    this._maxBufferSize = options?.maxBufferSize ?? STDIO_DEFAULT_MAX_BUFFER_SIZE;
-  }
-  append(chunk) {
-    const newSize = (this._buffer?.length ?? 0) + chunk.length;
-    if (newSize > this._maxBufferSize) {
-      this.clear();
-      throw new Error(`ReadBuffer exceeded maximum size of ${this._maxBufferSize} bytes`);
-    }
-    this._buffer = this._buffer ? Buffer.concat([this._buffer, chunk]) : chunk;
-  }
-  readMessage() {
-    if (!this._buffer) {
-      return null;
-    }
-    const index = this._buffer.indexOf("\n");
-    if (index === -1) {
-      return null;
-    }
-    const line = this._buffer.toString("utf8", 0, index).replace(/\r$/, "");
-    this._buffer = this._buffer.subarray(index + 1);
-    return deserializeMessage(line);
-  }
-  clear() {
-    this._buffer = void 0;
-  }
-};
-function deserializeMessage(line) {
-  return JSONRPCMessageSchema.parse(JSON.parse(line));
-}
-function serializeMessage(message) {
-  return JSON.stringify(message) + "\n";
-}
-
-// node_modules/.pnpm/@modelcontextprotocol+sdk@1.32.3_zod@4.6.6/node_modules/@modelcontextprotocol/sdk/dist/esm/server/stdio.js
+import process3 from "node:process";
 var StdioServerTransport = class {
-  constructor(_stdin = process2.stdin, _stdout = process2.stdout, options) {
+  constructor(_stdin = process3.stdin, _stdout = process3.stdout, options) {
     this._stdin = _stdin;
     this._stdout = _stdout;
     this._started = false;
@@ -55812,11 +57214,67 @@ var StdioServerTransport = class {
 };
 
 // src/server.mjs
-var SERVER_NAME = "deveco-code-subagent-mcp";
-var SERVER_VERSION = "0.2.2";
-var DEFAULT_DEVECO = path.join(os.homedir(), ".npm-global", "bin", "deveco");
-var DEFAULT_MODEL_CONFIG = '{"model":"opencode-go/deepseek-v4.1-flash"}';
-var SENSITIVE_ENV_PATTERN = /KEY|PASSWORD|SECRET|TOKEN/i;
+var SERVER_NAME = "deveco";
+var SERVER_VERSION = "0.3.0";
+var MIN_NODE_MAJOR = 22;
+var MAX_TIMER_MS = 2147483647;
+var MAX_CONCURRENCY = 1e3;
+var MAX_STDERR_MEMORY = 8192;
+var MAX_STDERR_LOG_BYTES = 65536;
+var DOCTOR_CHECK_TIMEOUT_MS = 12e3;
+var DEFAULTS = Object.freeze({
+  startupTimeoutMs: 3e4,
+  taskTimeoutMs: 6e5,
+  maxConcurrency: 3,
+  maxOutputBytes: 1048576
+});
+var SENSITIVE_ENV_PATTERN = /KEY|PASSWORD|PASSWD|PASSPHRASE|SECRET|TOKEN|CREDENTIAL|AUTH|COOKIE|PRIVATE/i;
+var INTERNAL_ENV_PATTERN = /^(?:DSH_|CODEX_|CLAUDE_|OPENCODE_|SUBAGENT_)/i;
+var SENSITIVE_EXACT_ENV = /* @__PURE__ */ new Set([
+  "SSH_AUTH_SOCK",
+  "GPG_AGENT_INFO",
+  "GIT_ASKPASS",
+  "SSH_ASKPASS",
+  "KUBECONFIG",
+  "DOCKER_CONFIG"
+]);
+var ConfigError = class extends Error {
+};
+var WorkspaceError = class extends Error {
+};
+var DiscoveryError = class extends Error {
+};
+function logLine(message, secrets) {
+  const safe = redactText(stripTerminalControls(String(message)), secrets).replace(/\s+/g, " ").trim();
+  if (safe) process.stderr.write(`[${SERVER_NAME}] ${safe.slice(0, 2e3)}
+`);
+}
+function expandHome(value) {
+  if (value === "~") return os.homedir();
+  if (value.startsWith("~/") || value.startsWith("~\\")) {
+    return path.join(os.homedir(), value.slice(2));
+  }
+  return value;
+}
+function displayPath(value) {
+  const home = os.homedir();
+  if (!home) return value;
+  if (value === home) return "~";
+  if (value.startsWith(`${home}${path.sep}`)) return `~${path.sep}${value.slice(home.length + 1)}`;
+  return value;
+}
+function parsePositiveIntEnv(name, fallback, max = MAX_TIMER_MS) {
+  const raw = process.env[name];
+  if (raw === void 0 || raw.trim() === "") return fallback;
+  if (!/^\d+$/.test(raw.trim())) {
+    throw new ConfigError(`${name} must be a positive integer`);
+  }
+  const value = Number(raw);
+  if (!Number.isSafeInteger(value) || value < 1 || value > max) {
+    throw new ConfigError(`${name} must be an integer between 1 and ${max}`);
+  }
+  return value;
+}
 function parseJsonArrayEnv(name, fallback) {
   const raw = process.env[name];
   if (raw === void 0 || raw.trim() === "") return fallback;
@@ -55824,94 +57282,622 @@ function parseJsonArrayEnv(name, fallback) {
   try {
     value = JSON.parse(raw);
   } catch {
-    throw new Error(`${name} must be a JSON array of strings`);
+    throw new ConfigError(`${name} must be a JSON array of strings`);
   }
-  if (!Array.isArray(value) || value.some((item) => typeof item !== "string")) {
-    throw new Error(`${name} must be a JSON array of strings`);
+  if (!Array.isArray(value) || value.some((item) => typeof item !== "string" || item.includes("\0"))) {
+    throw new ConfigError(`${name} must be a JSON array of strings`);
   }
   return value;
+}
+function parseModelConfig() {
+  const raw = process.env.DEVECO_CONFIG_CONTENT;
+  if (raw === void 0 || raw.trim() === "") return void 0;
+  let value;
+  try {
+    value = JSON.parse(raw);
+  } catch {
+    throw new ConfigError("DEVECO_CONFIG_CONTENT must be a JSON object");
+  }
+  if (value === null || typeof value !== "object" || Array.isArray(value)) {
+    throw new ConfigError("DEVECO_CONFIG_CONTENT must be a JSON object");
+  }
+  return raw;
 }
 function resolvePermission() {
   const value = process.env.SUBAGENT_DEVECO_PERMISSION || "reject";
   if (value !== "reject" && value !== "allow") {
-    throw new Error('SUBAGENT_DEVECO_PERMISSION must be "reject" or "allow"');
+    throw new ConfigError('SUBAGENT_DEVECO_PERMISSION must be "reject" or "allow"');
   }
   return value;
 }
-function childPath(command) {
-  const preferred = [
-    process.execPath ? path.dirname(process.execPath) : "",
-    "/opt/homebrew/bin",
-    path.dirname(command),
-    "/usr/local/bin",
-    "/opt/local/bin",
-    "/usr/bin",
-    "/bin"
-  ];
-  const existing = (process.env.PATH || "").split(path.delimiter);
-  const seen = /* @__PURE__ */ new Set();
-  return [...preferred, ...existing].filter(Boolean).filter((entry) => {
-    if (seen.has(entry)) return false;
-    seen.add(entry);
-    return true;
-  }).join(path.delimiter);
+function loadConfig() {
+  const allowedRoots = parseJsonArrayEnv("SUBAGENT_DEVECO_ALLOWED_ROOTS", []).map((entry) => {
+    const expanded = expandHome(entry.trim());
+    if (expanded === "" || !path.isAbsolute(expanded)) {
+      throw new ConfigError("SUBAGENT_DEVECO_ALLOWED_ROOTS must contain absolute directory paths");
+    }
+    return path.normalize(expanded);
+  });
+  return {
+    args: parseJsonArrayEnv("SUBAGENT_DEVECO_ARGS_JSON", ["acp"]),
+    permission: resolvePermission(),
+    modelConfig: parseModelConfig(),
+    startupTimeoutMs: parsePositiveIntEnv("SUBAGENT_DEVECO_STARTUP_TIMEOUT_MS", DEFAULTS.startupTimeoutMs),
+    taskTimeoutMs: parsePositiveIntEnv("SUBAGENT_DEVECO_TASK_TIMEOUT_MS", DEFAULTS.taskTimeoutMs),
+    maxConcurrency: parsePositiveIntEnv(
+      "SUBAGENT_DEVECO_MAX_CONCURRENCY",
+      DEFAULTS.maxConcurrency,
+      MAX_CONCURRENCY
+    ),
+    maxOutputBytes: parsePositiveIntEnv(
+      "SUBAGENT_DEVECO_MAX_OUTPUT_BYTES",
+      DEFAULTS.maxOutputBytes,
+      Number.MAX_SAFE_INTEGER
+    ),
+    allowedRoots
+  };
+}
+async function validateConfiguredRoots(allowedRoots) {
+  const resolved = [];
+  for (const root of allowedRoots) {
+    let canonical;
+    try {
+      canonical = await fs.realpath(root);
+    } catch {
+      throw new ConfigError(`SUBAGENT_DEVECO_ALLOWED_ROOTS entry does not exist or cannot be accessed: ${displayPath(root)}`);
+    }
+    let info;
+    try {
+      info = await fs.stat(canonical);
+      await fs.access(canonical, fsConstants.R_OK | fsConstants.X_OK);
+    } catch {
+      throw new ConfigError(`SUBAGENT_DEVECO_ALLOWED_ROOTS entry is not an accessible directory: ${displayPath(root)}`);
+    }
+    if (!info.isDirectory()) {
+      throw new ConfigError(`SUBAGENT_DEVECO_ALLOWED_ROOTS entry is not a directory: ${displayPath(root)}`);
+    }
+    if (!resolved.includes(canonical)) resolved.push(canonical);
+  }
+  return resolved;
+}
+function assertNodeVersion() {
+  const major = Number(process.versions.node.split(".")[0]);
+  if (!Number.isInteger(major) || major < MIN_NODE_MAJOR) {
+    throw new ConfigError(
+      `Node.js ${MIN_NODE_MAJOR} or newer is required; current version is ${process.versions.node}`
+    );
+  }
+}
+function collectSecretValues(env) {
+  const values = /* @__PURE__ */ new Set();
+  const add = (candidate) => {
+    if (typeof candidate === "string" && candidate.length >= 4) values.add(candidate);
+  };
+  const collectJson = (value) => {
+    if (typeof value === "string") {
+      add(value);
+      return;
+    }
+    if (Array.isArray(value)) {
+      for (const item of value) collectJson(item);
+      return;
+    }
+    if (value && typeof value === "object") {
+      for (const item of Object.values(value)) collectJson(item);
+    }
+  };
+  for (const [key, value] of Object.entries(env)) {
+    if (value === void 0) continue;
+    if (SENSITIVE_ENV_PATTERN.test(key) || SENSITIVE_EXACT_ENV.has(key) || INTERNAL_ENV_PATTERN.test(key)) {
+      add(value);
+    }
+    if (key === "DEVECO_CONFIG_CONTENT") {
+      try {
+        collectJson(JSON.parse(value));
+      } catch {
+        add(value);
+      }
+    }
+  }
+  return [...values].sort((left, right) => right.length - left.length);
+}
+function stripTerminalControls(text) {
+  return String(text).replace(/\u001b\[[0-?]*[ -/]*[@-~]/g, "").replace(/\r/g, "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "");
+}
+function redactText(text, secrets = []) {
+  let safe = stripTerminalControls(text);
+  for (const secret of secrets) {
+    if (secret) safe = safe.split(secret).join("[REDACTED]");
+  }
+  safe = safe.replace(/\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{6,}/gi, "$1 [REDACTED]").replace(
+    /((?:api[_-]?key|access[_-]?token|refresh[_-]?token|token|secret|password|passwd|authorization|cookie|credential)\s*[:=]\s*)("[^"]*"|'[^']*'|[^\s,;}]+)/gi,
+    "$1[REDACTED]"
+  ).replace(/\b(?:sk|rk|pk)-[A-Za-z0-9_-]{8,}\b/g, "[REDACTED]").replace(/\bgh[pousr]_[A-Za-z0-9]{20,}\b/g, "[REDACTED]").replace(/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*\b/g, "[REDACTED]").replace(/(https?:\/\/)[^/@\s]+@/gi, "$1[REDACTED]@");
+  return safe;
+}
+function conciseMessage(error62, secrets) {
+  const raw = error62 instanceof Error ? error62.message : String(error62);
+  return redactText(raw, secrets).replace(/\s+/g, " ").trim().slice(0, 2e3) || "unknown error";
 }
 function scrubbedParentEnv() {
   const env = {};
   for (const [key, value] of Object.entries(process.env)) {
     if (value === void 0) continue;
-    if (SENSITIVE_ENV_PATTERN.test(key) || key.toUpperCase().startsWith("DSH_")) continue;
+    if (SENSITIVE_ENV_PATTERN.test(key) || SENSITIVE_EXACT_ENV.has(key) || INTERNAL_ENV_PATTERN.test(key)) {
+      continue;
+    }
     env[key] = value;
   }
   return env;
 }
-function spawnHandle(spec) {
-  if (!Array.isArray(spec.argv) || spec.argv.length === 0) {
-    throw new Error("invalid subprocess argv");
+function environmentPath() {
+  if (typeof process.env.PATH === "string") return process.env.PATH;
+  if (typeof process.env.Path === "string") return process.env.Path;
+  return "";
+}
+function pathEntries(raw = environmentPath()) {
+  return raw.split(path.delimiter).map((entry) => entry.trim().replace(/^"(.*)"$/, "$1")).filter(Boolean);
+}
+function commandNames(name) {
+  if (process.platform !== "win32") return [name];
+  const extensions = (process.env.PATHEXT || ".COM;.EXE;.BAT;.CMD").split(";").filter(Boolean);
+  return [name, ...extensions.map((extension) => `${name}${extension.toLowerCase()}`)];
+}
+async function isExecutable(candidate) {
+  try {
+    const info = await fs.stat(candidate);
+    if (!info.isFile()) return false;
+    await fs.access(candidate, fsConstants.X_OK);
+    return true;
+  } catch {
+    return false;
   }
-  const [command, ...args] = spec.argv;
-  const stdinMode = spec.stdio.stdin === "pipe" ? "pipe" : "ignore";
-  const stdoutMode = spec.stdio.stdout === "pipe" ? "pipe" : "inherit";
-  const stderrMode = spec.stdio.stderr === "pipe" ? "pipe" : "inherit";
-  const env = { ...scrubbedParentEnv(), ...spec.env || {} };
-  const child = spawn(command, args, {
-    cwd: spec.cwd,
-    env,
-    stdio: [stdinMode, stdoutMode, stderrMode],
-    detached: process.platform !== "win32"
-  });
-  let exited = false;
-  let terminating = false;
-  let killTimer;
-  const killManagedGroup = (signal) => {
-    if (child.pid === void 0) return;
-    try {
-      if (process.platform === "win32") child.kill(signal);
-      else process.kill(-child.pid, signal);
-    } catch {
+}
+async function findOnPath(name, directories = pathEntries()) {
+  for (const directory of directories) {
+    for (const fileName of commandNames(name)) {
+      const candidate = path.resolve(directory, fileName);
+      if (await isExecutable(candidate)) return candidate;
     }
-  };
-  const done = new Promise((resolve3, reject) => {
-    child.once("error", reject);
-    child.once("close", (exitCode, signal) => {
-      exited = true;
-      if (killTimer !== void 0) clearTimeout(killTimer);
-      resolve3({ exitCode, signal });
+  }
+  return void 0;
+}
+async function resolveExplicitCommand(raw, label) {
+  const expanded = expandHome(raw.trim());
+  const hasSeparator = expanded.includes("/") || expanded.includes("\\");
+  const candidate = hasSeparator ? path.resolve(expanded) : await findOnPath(expanded);
+  if (!candidate || !await isExecutable(candidate)) {
+    throw new DiscoveryError(`${label} was not found or is not executable`);
+  }
+  return candidate;
+}
+function childPath(command, extraDirectories = []) {
+  const preferred = [
+    process.execPath ? path.dirname(process.execPath) : "",
+    command ? path.dirname(command) : "",
+    ...extraDirectories,
+    "/opt/homebrew/bin",
+    "/usr/local/bin",
+    "/opt/local/bin",
+    "/usr/bin",
+    "/bin"
+  ];
+  const seen = /* @__PURE__ */ new Set();
+  return [...preferred, ...pathEntries()].filter(Boolean).filter((entry) => {
+    if (seen.has(entry)) return false;
+    seen.add(entry);
+    return true;
+  }).join(path.delimiter);
+}
+async function readNpmrcPrefixes() {
+  const files = /* @__PURE__ */ new Set([
+    process.env.NPM_CONFIG_USERCONFIG,
+    path.join(os.homedir(), ".npmrc")
+  ]);
+  if (process.platform === "win32" && process.env.USERPROFILE) {
+    files.add(path.join(process.env.USERPROFILE, ".npmrc"));
+  }
+  const prefixes = [];
+  for (const file2 of files) {
+    if (!file2) continue;
+    let text;
+    try {
+      text = await fs.readFile(file2, "utf8");
+    } catch {
+      continue;
+    }
+    for (const line of text.split(/\r?\n/)) {
+      const match = line.match(/^\s*prefix\s*=\s*(.+?)\s*$/i);
+      if (!match) continue;
+      const expanded = expandHome(
+        match[1].replace(/^["']|["']$/g, "").replace(/\$\{HOME\}/g, os.homedir()).replace(/\$HOME\b/g, os.homedir())
+      );
+      if (path.isAbsolute(expanded)) prefixes.push(path.normalize(expanded));
+    }
+  }
+  return prefixes;
+}
+function killProcessGroup(child, signal) {
+  if (!child.pid) return;
+  try {
+    if (process.platform === "win32") child.kill(signal);
+    else process.kill(-child.pid, signal);
+  } catch {
+  }
+}
+function captureCommand(command, args, {
+  timeoutMs = 1e4,
+  maxBytes = 65536,
+  env = scrubbedParentEnv(),
+  cwd = process.cwd()
+} = {}) {
+  return new Promise((resolve3) => {
+    let child;
+    try {
+      child = spawn2(command, args, {
+        cwd,
+        env,
+        stdio: ["ignore", "pipe", "pipe"],
+        detached: process.platform !== "win32",
+        windowsHide: true
+      });
+    } catch (error62) {
+      resolve3({ code: null, signal: null, stdout: "", stderr: "", timedOut: false, error: error62 });
+      return;
+    }
+    let stdout = "";
+    let stderr = "";
+    let timedOut = false;
+    let settled = false;
+    let killTimer;
+    const append = (current, chunk) => {
+      if (Buffer.byteLength(current, "utf8") >= maxBytes) return current;
+      return `${current}${chunk.toString("utf8")}`.slice(0, maxBytes);
+    };
+    const timer = setTimeout(() => {
+      timedOut = true;
+      killProcessGroup(child, "SIGTERM");
+      killTimer = setTimeout(() => {
+        killProcessGroup(child, "SIGKILL");
+      }, 1e3);
+      killTimer.unref?.();
+    }, timeoutMs);
+    const finish = (result) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      if (killTimer) clearTimeout(killTimer);
+      resolve3(result);
+    };
+    child.stdout?.on("data", (chunk) => {
+      stdout = append(stdout, chunk);
+    });
+    child.stderr?.on("data", (chunk) => {
+      stderr = append(stderr, chunk);
+    });
+    child.once("error", (error62) => {
+      finish({ code: null, signal: null, stdout, stderr, timedOut, error: error62 });
+    });
+    child.once("close", (code, signal) => {
+      finish({ code, signal, stdout, stderr, timedOut });
     });
   });
-  done.catch(() => {
+}
+async function npmGlobalPrefix() {
+  const npmDirectories = [
+    process.execPath ? path.dirname(process.execPath) : "",
+    ...pathEntries(),
+    "/opt/homebrew/bin",
+    "/usr/local/bin",
+    "/usr/bin"
+  ].filter(Boolean);
+  const npm = await findOnPath("npm", npmDirectories);
+  if (!npm) return void 0;
+  const result = await captureCommand(npm, ["prefix", "-g"], {
+    timeoutMs: 3e3,
+    maxBytes: 4096
   });
-  function terminate() {
-    if (exited || terminating) return;
-    terminating = true;
-    killManagedGroup("SIGTERM");
-    killTimer = setTimeout(() => {
-      if (!exited) killManagedGroup("SIGKILL");
-    }, Math.max(1, Math.ceil(spec.graceMs || 3e3)));
-    killTimer.unref?.();
+  if (result.code !== 0 || result.timedOut) return void 0;
+  const prefix = result.stdout.trim().split(/\r?\n/).at(-1);
+  return prefix && path.isAbsolute(prefix) ? path.normalize(prefix) : void 0;
+}
+async function sortedNodeVersionDirectories(base, ...segments) {
+  let entries;
+  try {
+    entries = await fs.readdir(base, { withFileTypes: true });
+  } catch {
+    return [];
   }
-  function waitForExit(signal) {
-    return new Promise((resolve3) => {
+  return entries.filter((entry) => entry.isDirectory() || entry.isSymbolicLink()).map((entry) => entry.name).sort((left, right) => right.localeCompare(left, void 0, { numeric: true })).map((name) => path.join(base, name, ...segments));
+}
+async function discoverDevEco() {
+  const explicit = process.env.SUBAGENT_DEVECO_COMMAND;
+  if (explicit !== void 0 && explicit.trim() !== "") {
+    const command = await resolveExplicitCommand(explicit, "DevEco Code executable");
+    let realPath = command;
+    try {
+      realPath = await fs.realpath(command);
+    } catch {
+    }
+    return { command, realPath, source: "SUBAGENT_DEVECO_COMMAND" };
+  }
+  const candidates = /* @__PURE__ */ new Map();
+  const add = (candidate, source) => {
+    if (!candidate || !path.isAbsolute(candidate)) return;
+    const normalized = path.resolve(candidate);
+    if (!candidates.has(normalized)) candidates.set(normalized, source);
+  };
+  const addBin = (directory, source) => {
+    if (!directory) return;
+    for (const fileName of commandNames("deveco")) {
+      add(path.join(directory, fileName), source);
+    }
+  };
+  for (const directory of pathEntries()) addBin(directory, "PATH");
+  const home = os.homedir();
+  const prefixDirectories = [
+    process.env.NPM_CONFIG_PREFIX,
+    process.env.npm_config_prefix,
+    process.env.PNPM_HOME,
+    process.env.VOLTA_HOME ? path.join(process.env.VOLTA_HOME, "bin") : "",
+    process.env.NVM_BIN,
+    process.env.BUN_INSTALL ? path.join(process.env.BUN_INSTALL, "bin") : "",
+    process.execPath ? path.dirname(process.execPath) : ""
+  ].filter(Boolean);
+  for (const directory of prefixDirectories) addBin(directory, "environment");
+  for (const prefix of [...await readNpmrcPrefixes(), await npmGlobalPrefix()].filter(Boolean)) {
+    addBin(process.platform === "win32" ? prefix : path.join(prefix, "bin"), "npm global");
+  }
+  if (home) {
+    for (const suffix of [
+      ".npm-global/bin",
+      ".npm-packages/bin",
+      ".local/bin",
+      ".local/share/npm/bin",
+      "Library/pnpm",
+      ".local/share/pnpm",
+      ".pnpm-global/bin",
+      ".volta/bin",
+      ".bun/bin",
+      ".deveco/bin",
+      ".local/share/deveco/bin",
+      ".config/deveco/bin",
+      ".nvm/current/bin",
+      ".local/share/fnm/aliases/default/bin",
+      ".fnm/aliases/default/bin",
+      ".asdf/shims",
+      ".local/share/mise/shims",
+      ".nodenv/shims",
+      "Applications/DevecoCode.app/Contents/Resources/deveco/bin",
+      "Applications/DevecoCode.app/Contents/Resources/bin",
+      "Applications/DevecoCode.app/Contents/MacOS",
+      "Applications/DevEco Code.app/Contents/Resources/deveco/bin",
+      "Applications/DevEco Code.app/Contents/Resources/bin",
+      "Applications/DevEco Code.app/Contents/MacOS"
+    ]) {
+      addBin(path.join(home, suffix), "user installation");
+    }
+    for (const directory of await sortedNodeVersionDirectories(
+      path.join(home, ".nvm", "versions", "node"),
+      "bin"
+    )) {
+      addBin(directory, "nvm");
+    }
+    for (const directory of await sortedNodeVersionDirectories(
+      path.join(home, "Library", "Application Support", "fnm", "node-versions"),
+      "installation",
+      "bin"
+    )) {
+      addBin(directory, "fnm");
+    }
+    for (const directory of await sortedNodeVersionDirectories(
+      path.join(home, ".local", "share", "fnm", "node-versions"),
+      "installation",
+      "bin"
+    )) {
+      addBin(directory, "fnm");
+    }
+  }
+  for (const directory of [
+    "/opt/homebrew/bin",
+    "/usr/local/bin",
+    "/opt/local/bin",
+    "/Applications/DevecoCode.app/Contents/Resources/deveco/bin",
+    "/Applications/DevecoCode.app/Contents/Resources/bin",
+    "/Applications/DevecoCode.app/Contents/MacOS",
+    "/Applications/DevEco Code.app/Contents/Resources/deveco/bin",
+    "/Applications/DevEco Code.app/Contents/Resources/bin",
+    "/Applications/DevEco Code.app/Contents/MacOS",
+    "/usr/bin",
+    "/bin"
+  ]) {
+    addBin(directory, "system installation");
+  }
+  for (const [candidate, source] of candidates) {
+    if (!await isExecutable(candidate)) continue;
+    let realPath = candidate;
+    try {
+      realPath = await fs.realpath(candidate);
+    } catch {
+    }
+    return { command: candidate, realPath, source };
+  }
+  throw new DiscoveryError(
+    "DevEco Code executable was not found. Install DevEco Code, add deveco to PATH, or set SUBAGENT_DEVECO_COMMAND."
+  );
+}
+var cachedDevEco;
+async function discoverDevEcoCached() {
+  if (!cachedDevEco) cachedDevEco = await discoverDevEco();
+  return cachedDevEco;
+}
+function createTelemetry() {
+  let tail = "";
+  return {
+    record(text) {
+      tail = `${tail}${text}`.slice(-MAX_STDERR_MEMORY);
+    },
+    get tail() {
+      return tail;
+    }
+  };
+}
+function pipeRedactedStderr(stream, telemetry, secrets) {
+  if (!stream) return;
+  let pending = "";
+  let loggedBytes = 0;
+  const emit = (text) => {
+    const safe = redactText(text, secrets);
+    if (!safe.trim()) return;
+    telemetry.record(safe);
+    if (loggedBytes >= MAX_STDERR_LOG_BYTES) return;
+    const remaining = MAX_STDERR_LOG_BYTES - loggedBytes;
+    const printable = safe.slice(0, remaining);
+    process.stderr.write(`[${SERVER_NAME}:child] ${printable.trimEnd()}
+`);
+    loggedBytes += Buffer.byteLength(printable, "utf8");
+  };
+  const consume = (final) => {
+    let newline2;
+    while ((newline2 = pending.indexOf("\n")) >= 0) {
+      const line = pending.slice(0, newline2);
+      pending = pending.slice(newline2 + 1);
+      emit(line);
+    }
+    if (pending.length > MAX_STDERR_MEMORY) {
+      emit(pending.slice(0, 4096));
+      pending = pending.slice(4096);
+    }
+    if (final && pending) {
+      emit(pending);
+      pending = "";
+    }
+  };
+  stream.setEncoding("utf8");
+  stream.on("data", (chunk) => {
+    pending += chunk;
+    consume(false);
+  });
+  stream.on("end", () => consume(true));
+  stream.on("error", () => {
+  });
+}
+var managedHandles = /* @__PURE__ */ new Set();
+function terminateAllManagedProcesses() {
+  for (const handle of managedHandles) {
+    try {
+      handle.terminate();
+    } catch {
+    }
+  }
+}
+function spawnHandleFactory(secrets, telemetry) {
+  return function spawnHandle(spec) {
+    if (!Array.isArray(spec.argv) || spec.argv.length === 0) {
+      throw new Error("invalid subprocess argv");
+    }
+    const [command, ...args] = spec.argv;
+    const stdinMode = spec.stdio.stdin === "pipe" ? "pipe" : "ignore";
+    const stdoutMode = spec.stdio.stdout === "pipe" ? "pipe" : "inherit";
+    const env = { ...scrubbedParentEnv(), ...spec.env || {} };
+    let child;
+    try {
+      child = spawn2(command, args, {
+        cwd: spec.cwd,
+        env,
+        stdio: [stdinMode, stdoutMode, "pipe"],
+        detached: process.platform !== "win32",
+        windowsHide: true
+      });
+    } catch (error62) {
+      telemetry.record(`spawn failed: ${error62 instanceof Error ? error62.message : String(error62)}`);
+      throw error62;
+    }
+    let finished = false;
+    let terminating = false;
+    let leaderClosed = false;
+    let killTimer;
+    let hardStopTimer;
+    let pollTimer;
+    let closeOutcome = { exitCode: null, signal: null };
+    let resolveDone;
+    let rejectDone;
+    const done = new Promise((resolve3, reject) => {
+      resolveDone = resolve3;
+      rejectDone = reject;
+    });
+    done.catch(() => {
+    });
+    const groupAlive = () => {
+      if (!child.pid || process.platform === "win32") return false;
+      try {
+        process.kill(-child.pid, 0);
+        return true;
+      } catch (error62) {
+        return error62?.code === "EPERM";
+      }
+    };
+    const clearTimers = () => {
+      if (killTimer !== void 0) clearTimeout(killTimer);
+      if (hardStopTimer !== void 0) clearTimeout(hardStopTimer);
+      if (pollTimer !== void 0) clearInterval(pollTimer);
+      killTimer = void 0;
+      hardStopTimer = void 0;
+      pollTimer = void 0;
+    };
+    const settle2 = (outcome = closeOutcome) => {
+      if (finished) return;
+      finished = true;
+      clearTimers();
+      managedHandles.delete(handle);
+      resolveDone(outcome);
+    };
+    const fail = (error62) => {
+      if (finished) return;
+      finished = true;
+      clearTimers();
+      managedHandles.delete(handle);
+      rejectDone(error62);
+    };
+    let beginTermination;
+    const checkGroup = () => {
+      if (finished || leaderClosed === false) return;
+      if (process.platform === "win32" || !groupAlive()) {
+        settle2();
+        return;
+      }
+      beginTermination();
+    };
+    beginTermination = () => {
+      if (finished || terminating) return;
+      terminating = true;
+      killProcessGroup(child, "SIGTERM");
+      const grace = Math.max(1, Math.ceil(spec.graceMs || 3e3));
+      killTimer = setTimeout(() => {
+        killTimer = void 0;
+        if (!finished) killProcessGroup(child, "SIGKILL");
+      }, grace);
+      killTimer.unref?.();
+      hardStopTimer = setTimeout(() => {
+        if (finished) return;
+        if (!leaderClosed || process.platform !== "win32" && groupAlive()) {
+          const error62 = new Error("DevEco process group did not exit after SIGKILL");
+          telemetry.record(error62.message);
+          fail(error62);
+        }
+      }, grace + 5e3);
+      hardStopTimer.unref?.();
+      if (process.platform !== "win32" && pollTimer === void 0) {
+        pollTimer = setInterval(checkGroup, 25);
+        pollTimer.unref?.();
+      }
+    };
+    const terminate = () => {
+      if (finished) return;
+      if (!child.pid) return;
+      beginTermination();
+    };
+    const waitForExit = (signal) => new Promise((resolve3) => {
       let settled = false;
       const finish = (value) => {
         if (settled) return;
@@ -55920,7 +57906,7 @@ function spawnHandle(spec) {
         resolve3(value);
       };
       const onAbort = () => finish(false);
-      if (exited) return finish(true);
+      if (finished) return finish(true);
       if (signal?.aborted) return finish(false);
       signal?.addEventListener("abort", onAbort, { once: true });
       done.then(
@@ -55928,40 +57914,50 @@ function spawnHandle(spec) {
         () => finish(true)
       );
     });
-  }
-  return {
-    stdin: child.stdin ?? void 0,
-    stdout: child.stdout ?? void 0,
-    stderr: child.stderr ?? void 0,
-    control: void 0,
-    collected: {},
-    done,
-    terminate,
-    waitForExit
+    const handle = {
+      stdin: child.stdin ?? void 0,
+      stdout: child.stdout ?? void 0,
+      stderr: child.stderr ?? void 0,
+      control: void 0,
+      collected: {},
+      done,
+      terminate,
+      waitForExit
+    };
+    managedHandles.add(handle);
+    pipeRedactedStderr(child.stderr, telemetry, secrets);
+    child.once("error", (error62) => {
+      if (finished) return;
+      if (child.pid !== void 0) return;
+      fail(error62);
+    });
+    child.once("exit", () => {
+      if (finished) return;
+      if (process.platform !== "win32" && groupAlive()) beginTermination();
+    });
+    child.once("close", (exitCode, signal) => {
+      leaderClosed = true;
+      closeOutcome = { exitCode, signal };
+      if (process.platform !== "win32" && groupAlive()) {
+        beginTermination();
+        return;
+      }
+      settle2(closeOutcome);
+    });
+    return handle;
   };
 }
-function createProvider() {
-  const command = process.env.SUBAGENT_DEVECO_COMMAND || DEFAULT_DEVECO;
-  const args = parseJsonArrayEnv("SUBAGENT_DEVECO_ARGS_JSON", ["acp"]);
-  const permission = resolvePermission();
-  const modelConfig = process.env.DEVECO_CONFIG_CONTENT || DEFAULT_MODEL_CONFIG;
-  const config2 = {
-    providerName: "deveco",
-    command,
-    args,
-    permission,
-    env: {
-      PATH: childPath(command),
-      DEVECO_CONFIG_CONTENT: modelConfig
-    },
-    disposeEofGraceMs: 6e3,
-    disposeGraceMs: 3e3
-  };
+function createProvider(config2, discovered, secrets, telemetry) {
   let provider;
+  const childEnv = {
+    PATH: childPath(discovered.command)
+  };
+  if (config2.modelConfig !== void 0) {
+    childEnv.DEVECO_CONFIG_CONTENT = config2.modelConfig;
+  }
   const ctx = {
     logger: {
-      warn: (...parts2) => process.stderr.write(`[${SERVER_NAME}] ${format(...parts2)}
-`)
+      warn: (...parts2) => logLine(format(...parts2), secrets)
     },
     subagents: {
       registerProvider(value) {
@@ -55969,20 +57965,26 @@ function createProvider() {
       }
     },
     subprocess: {
-      spawn: spawnHandle
+      spawn: spawnHandleFactory(secrets, telemetry)
     }
   };
-  apply2(ctx, config2);
+  apply2(ctx, {
+    providerName: "deveco",
+    command: discovered.command,
+    args: config2.args,
+    permission: config2.permission,
+    env: childEnv,
+    disposeEofGraceMs: 6e3,
+    disposeGraceMs: 3e3
+  });
   if (!provider) throw new Error("ACP provider did not register");
   return provider;
 }
-function conciseMessage(error62) {
-  const raw = error62 instanceof Error ? error62.message : String(error62);
-  return raw.replace(/\s+/g, " ").trim().slice(0, 2e3) || "unknown error";
+function isWithin(root, candidate) {
+  const relative = path.relative(root, candidate);
+  return relative === "" || relative !== ".." && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative);
 }
-var WorkspaceError = class extends Error {
-};
-async function validateDirectory(candidate, label = "cwd") {
+async function validateDirectory(candidate, label, allowedRoots) {
   if (typeof candidate !== "string" || candidate.trim() === "") {
     throw new WorkspaceError(`${label} must be a non-empty absolute directory path`);
   }
@@ -55999,14 +58001,22 @@ async function validateDirectory(candidate, label = "cwd") {
   try {
     info = await fs.stat(canonical);
   } catch {
-    throw new WorkspaceError(`${label} cannot be accessed: ${candidate}`);
+    throw new WorkspaceError(`${label} cannot be accessed as a directory: ${candidate}`);
   }
   if (!info.isDirectory()) {
     throw new WorkspaceError(`${label} is not a directory: ${candidate}`);
   }
+  try {
+    await fs.access(canonical, fsConstants.R_OK | fsConstants.X_OK);
+  } catch {
+    throw new WorkspaceError(`${label} cannot be accessed as a directory: ${candidate}`);
+  }
+  if (allowedRoots.length > 0 && !allowedRoots.some((root) => isWithin(root, canonical))) {
+    throw new WorkspaceError(`${label} is outside SUBAGENT_DEVECO_ALLOWED_ROOTS: ${candidate}`);
+  }
   return canonical;
 }
-async function rootsDirectory(mcpServer, signal) {
+async function rootsDirectory(mcpServer, signal, allowedRoots) {
   const capabilities = mcpServer.server.getClientCapabilities();
   if (!capabilities?.roots) return void 0;
   let response;
@@ -56019,7 +58029,7 @@ async function rootsDirectory(mcpServer, signal) {
   for (const root of response.roots || []) {
     if (!root || typeof root.uri !== "string" || !root.uri.startsWith("file:")) continue;
     try {
-      const directory = await validateDirectory(fileURLToPath(root.uri), "MCP root");
+      const directory = await validateDirectory(fileURLToPath(root.uri), "MCP root", allowedRoots);
       if (!directories.includes(directory)) directories.push(directory);
     } catch {
     }
@@ -56029,11 +58039,11 @@ async function rootsDirectory(mcpServer, signal) {
   }
   return directories[0];
 }
-async function resolveWorkspace(args, mcpServer, signal) {
-  if (args.cwd !== void 0) return validateDirectory(args.cwd);
-  const fromRoots = await rootsDirectory(mcpServer, signal);
+async function resolveWorkspace(args, mcpServer, signal, allowedRoots) {
+  if (args.cwd !== void 0) return validateDirectory(args.cwd, "cwd", allowedRoots);
+  const fromRoots = await rootsDirectory(mcpServer, signal, allowedRoots);
   if (fromRoots !== void 0) return fromRoots;
-  return validateDirectory(process.cwd(), "process cwd");
+  return validateDirectory(process.cwd(), "process cwd", allowedRoots);
 }
 function errorResult(text) {
   return {
@@ -56045,54 +58055,343 @@ function outputText(output2) {
   if (!Array.isArray(output2)) return "";
   return output2.filter((block) => block && block.type === "text" && typeof block.text === "string").map((block) => block.text).join("");
 }
-async function runOneShot(provider, args, cwd, signal) {
-  let run;
-  try {
-    run = await provider.start({
-      prompt: [{ type: "text", text: args.prompt }],
-      cwd,
-      signal
-    });
-  } catch (error62) {
-    if (signal.aborted) return errorResult("DevEco subagent was cancelled before it started.");
-    return errorResult(`DevEco subagent could not start: ${conciseMessage(error62)}`);
+function progressReporter(extra2) {
+  const progressToken = extra2._meta?.progressToken;
+  if (progressToken === void 0 || typeof extra2.sendNotification !== "function") {
+    return async () => {
+    };
   }
-  let result;
-  let resultError;
-  try {
-    result = await run.result;
-  } catch (error62) {
-    resultError = error62;
-  }
-  let disposeError;
-  try {
-    await run.dispose();
-  } catch (error62) {
-    disposeError = error62;
-  }
-  if (resultError || disposeError) {
-    const failures = [resultError, disposeError].filter(Boolean).map(conciseMessage);
-    return errorResult(`DevEco subagent failed: ${[...new Set(failures)].join("; ")}`);
-  }
-  if (signal.aborted || result.stopReason === "aborted") {
-    return errorResult("DevEco subagent was cancelled.");
-  }
-  if (result.stopReason !== "completed") {
-    const diagnostic = result.diagnostic ? ` Diagnostic: ${String(result.diagnostic).slice(0, 1e3)}` : "";
-    return errorResult(`DevEco subagent did not complete (stop reason: ${result.stopReason}).${diagnostic}`);
-  }
-  const text = outputText(result.output);
-  if (text.trim() === "") {
-    return errorResult(
-      "DevEco completed without returning assistant text. Check DevEco Code sign-in, model availability, and network access."
-    );
-  }
-  return {
-    content: [{ type: "text", text }]
+  let progress = 0;
+  return async (message) => {
+    progress += 1;
+    try {
+      await extra2.sendNotification({
+        method: "notifications/progress",
+        params: {
+          progressToken,
+          progress,
+          total: 4,
+          message
+        }
+      });
+    } catch {
+    }
   };
 }
+function classifyFailure(error62, telemetry, secrets, startup) {
+  const diagnostic = conciseMessage(error62, secrets);
+  const context = `${diagnostic}
+${telemetry.tail}`.toLowerCase();
+  if (/enotfound|eai_again|econnrefused|econnreset|etimedout|fetch failed|socket hang up|network error/.test(context)) {
+    return "Network error while DevEco Code was running. Check network access or proxy settings, then retry.";
+  }
+  if (/\b401\b|unauthorized|not logged in|login required|sign in|sign-in|authentication required|invalid api key|no credentials/.test(context)) {
+    return "DevEco Code is not signed in or authentication failed. Sign in with DevEco Code locally, then retry.";
+  }
+  if (/unknown model|model[^\n]*(?:not found|unavailable|unsupported|does not exist)|no available model/.test(context)) {
+    return "The configured DevEco model is unavailable. Run `deveco models` and update DEVECO_CONFIG_CONTENT, or unset it to inherit DevEco Code defaults.";
+  }
+  if (/eacces|eperm|permission denied|access denied/.test(context)) {
+    return "Permission was denied while starting or running DevEco Code. Check executable and workspace permissions, or adjust the ACP permission policy.";
+  }
+  if (/\benoent\b|executable.*not found|spawn .* enoent/.test(context)) {
+    return "DevEco Code could not be started. Check SUBAGENT_DEVECO_COMMAND or verify the DevEco Code installation.";
+  }
+  if (/stage:\s*(?:initialize|new-session)|acp.*(?:initializ|session)|initialize.*failed/.test(context)) {
+    return `DevEco ACP initialization failed. Verify \`deveco acp --help\` works. Details: ${diagnostic}`;
+  }
+  const prefix = startup ? "DevEco ACP initialization failed" : "DevEco subagent failed";
+  return `${prefix}: ${diagnostic}`;
+}
+function abortReasonResult(reason, config2, secrets) {
+  if (reason === "startup-timeout") {
+    return errorResult(
+      `DevEco ACP startup timed out after ${config2.startupTimeoutMs} ms. Check DevEco Code health and ACP support.`
+    );
+  }
+  if (reason === "task-timeout") {
+    return errorResult(
+      `DevEco subagent task timed out after ${config2.taskTimeoutMs} ms. Narrow the task or raise SUBAGENT_DEVECO_TASK_TIMEOUT_MS.`
+    );
+  }
+  if (reason === "shutdown") {
+    return errorResult("DevEco subagent was cancelled because the MCP client disconnected.");
+  }
+  return errorResult("DevEco subagent was cancelled.");
+}
+async function runOneShot({ args, cwd, config: config2, secrets, signal, report }) {
+  const telemetry = createTelemetry();
+  const controller = new AbortController();
+  let abortReason;
+  let startupTimer;
+  let taskTimer;
+  const abortRun = (reason) => {
+    if (abortReason !== void 0) return;
+    abortReason = reason;
+    controller.abort(new Error(reason));
+  };
+  const onHostAbort = () => abortRun(signal.reason === "shutdown" ? "shutdown" : "cancelled");
+  if (signal.aborted) onHostAbort();
+  else signal.addEventListener("abort", onHostAbort, { once: true });
+  let run;
+  try {
+    if (controller.signal.aborted) return abortReasonResult(abortReason, config2, secrets);
+    let discovered;
+    try {
+      discovered = await discoverDevEcoCached();
+    } catch (error62) {
+      return errorResult(conciseMessage(error62, secrets));
+    }
+    if (controller.signal.aborted) return abortReasonResult(abortReason, config2, secrets);
+    await report("Starting DevEco Code ACP session");
+    const provider = createProvider(config2, discovered, secrets, telemetry);
+    startupTimer = setTimeout(() => abortRun("startup-timeout"), config2.startupTimeoutMs);
+    try {
+      run = await provider.start({
+        prompt: [{ type: "text", text: args.prompt }],
+        cwd,
+        signal: controller.signal
+      });
+    } catch (error62) {
+      if (abortReason !== void 0) return abortReasonResult(abortReason, config2, secrets);
+      logLine(`ACP startup failed: ${conciseMessage(error62, secrets)}`, secrets);
+      return errorResult(classifyFailure(error62, telemetry, secrets, true));
+    } finally {
+      clearTimeout(startupTimer);
+    }
+    if (abortReason !== void 0) {
+      try {
+        await run.dispose();
+      } catch {
+      }
+      return abortReasonResult(abortReason, config2, secrets);
+    }
+    await report("DevEco Code session ready");
+    taskTimer = setTimeout(() => abortRun("task-timeout"), config2.taskTimeoutMs);
+    let result;
+    let resultError;
+    try {
+      result = await run.result;
+    } catch (error62) {
+      resultError = error62;
+    } finally {
+      clearTimeout(taskTimer);
+    }
+    let disposeError;
+    try {
+      await run.dispose();
+    } catch (error62) {
+      disposeError = error62;
+    }
+    if (abortReason !== void 0) {
+      if (disposeError) logLine(`dispose after abort failed: ${conciseMessage(disposeError, secrets)}`, secrets);
+      return abortReasonResult(abortReason, config2, secrets);
+    }
+    if (resultError || disposeError) {
+      const failure2 = resultError || disposeError;
+      logLine(`DevEco task failed: ${conciseMessage(failure2, secrets)}`, secrets);
+      return errorResult(classifyFailure(failure2, telemetry, secrets, false));
+    }
+    if (result.stopReason === "aborted" || result.stopReason === "cancelled") {
+      return errorResult("DevEco subagent was cancelled.");
+    }
+    if (result.stopReason !== "completed") {
+      if (result.stopReason === "refusal") {
+        return errorResult(
+          "DevEco declined to complete the task. If this was caused by the ACP permission policy, use a workspace and task that does not require approval."
+        );
+      }
+      if (result.stopReason === "max-tokens") {
+        return errorResult(
+          "DevEco stopped at the model output or token limit. Narrow the task or adjust the model configuration."
+        );
+      }
+      const diagnostic = result.diagnostic ? ` ${redactText(String(result.diagnostic), secrets)}` : "";
+      return errorResult(
+        `DevEco subagent did not complete (stop reason: ${result.stopReason}).${diagnostic}`.trim()
+      );
+    }
+    const text = outputText(result.output);
+    if (text.trim() === "") {
+      return errorResult(
+        "DevEco completed without returning assistant text. The selected model or its provider may have failed before producing output. Check DevEco Code sign-in, model availability, provider quota or billing, and network access; run `deveco models` and set DEVECO_CONFIG_CONTENT to a working model if needed."
+      );
+    }
+    const outputBytes = Buffer.byteLength(text, "utf8");
+    if (outputBytes > config2.maxOutputBytes) {
+      return errorResult(
+        `DevEco response exceeded the configured output limit of ${config2.maxOutputBytes} bytes (${outputBytes} bytes received).`
+      );
+    }
+    await report("Completed");
+    return {
+      content: [{ type: "text", text }]
+    };
+  } finally {
+    clearTimeout(startupTimer);
+    clearTimeout(taskTimer);
+    signal.removeEventListener("abort", onHostAbort);
+  }
+}
+function doctorEnvironment() {
+  const env = { ...getDefaultEnvironment() };
+  const forwarded = /* @__PURE__ */ new Set([
+    "DEVECO_CONFIG_CONTENT",
+    "NPM_CONFIG_PREFIX",
+    "NPM_CONFIG_USERCONFIG",
+    "PNPM_HOME",
+    "VOLTA_HOME",
+    "NVM_BIN",
+    "BUN_INSTALL",
+    "XDG_CONFIG_HOME"
+  ]);
+  for (const [key, value] of Object.entries(process.env)) {
+    if (value === void 0) continue;
+    if (forwarded.has(key) || key.startsWith("SUBAGENT_")) env[key] = value;
+  }
+  return env;
+}
+async function checkMcpStartup(wrapper, secrets) {
+  if (!await isExecutable(wrapper)) {
+    return { ok: false, detail: `wrapper is missing or not executable: ${displayPath(wrapper)}` };
+  }
+  const transport = new StdioClientTransport({
+    command: wrapper,
+    args: [],
+    cwd: os.tmpdir(),
+    env: doctorEnvironment(),
+    stderr: "pipe"
+  });
+  let stderr = "";
+  transport.stderr?.on("data", (chunk) => {
+    stderr = `${stderr}${chunk.toString("utf8")}`.slice(-MAX_STDERR_MEMORY);
+  });
+  const client2 = new Client({ name: "deveco-mcp-doctor", version: SERVER_VERSION }, { capabilities: {} });
+  try {
+    await client2.connect(transport, { timeout: DOCTOR_CHECK_TIMEOUT_MS });
+    const version2 = client2.getServerVersion();
+    const listed = await client2.listTools(void 0, { timeout: DOCTOR_CHECK_TIMEOUT_MS });
+    if (version2?.name !== SERVER_NAME || version2?.version !== SERVER_VERSION) {
+      return { ok: false, detail: `unexpected server identity: ${JSON.stringify(version2)}` };
+    }
+    if (listed.tools.length !== 1 || listed.tools[0]?.name !== "subagent_deveco") {
+      return { ok: false, detail: "server did not expose exactly one subagent_deveco tool" };
+    }
+    return { ok: true, detail: "initialize and tools/list passed" };
+  } catch (error62) {
+    const detail = conciseMessage(error62, secrets);
+    const safeStderr = redactText(stderr, secrets).trim();
+    return {
+      ok: false,
+      detail: safeStderr ? `${detail}; child stderr: ${safeStderr.slice(-500)}` : detail
+    };
+  } finally {
+    await client2.close().catch(() => {
+    });
+  }
+}
+async function runDoctor() {
+  const secrets = collectSecretValues(process.env);
+  let failed = false;
+  const report = (ok, label, detail) => {
+    if (!ok) failed = true;
+    process.stderr.write(`[${ok ? "PASS" : "FAIL"}] ${label}: ${detail}
+`);
+  };
+  const warn = (label, detail) => {
+    process.stderr.write(`[WARN] ${label}: ${detail}
+`);
+  };
+  const nodeMajor = Number(process.versions.node.split(".")[0]);
+  report(
+    Number.isInteger(nodeMajor) && nodeMajor >= MIN_NODE_MAJOR,
+    "Node.js",
+    `v${process.versions.node} (${displayPath(process.execPath)}; required >=${MIN_NODE_MAJOR})`
+  );
+  let config2;
+  let allowedRoots = [];
+  try {
+    config2 = loadConfig();
+    allowedRoots = await validateConfiguredRoots(config2.allowedRoots);
+    report(
+      true,
+      "Configuration",
+      `valid; permission=${config2.permission}, concurrency=${config2.maxConcurrency}, startup=${config2.startupTimeoutMs}ms, task=${config2.taskTimeoutMs}ms, output=${config2.maxOutputBytes} bytes, allowedRoots=${allowedRoots.length === 0 ? "unrestricted" : allowedRoots.length}`
+    );
+  } catch (error62) {
+    report(false, "Configuration", conciseMessage(error62, secrets));
+  }
+  let discovered;
+  try {
+    discovered = await discoverDevEco();
+    report(true, "DevEco Code", `${displayPath(discovered.command)} (${discovered.source})`);
+    const versionResult = await captureCommand(discovered.command, ["--version"], {
+      timeoutMs: DOCTOR_CHECK_TIMEOUT_MS,
+      env: { ...scrubbedParentEnv(), PATH: childPath(discovered.command) }
+    });
+    const versionText = redactText(`${versionResult.stdout}
+${versionResult.stderr}`, secrets).split(/\r?\n/).map((line) => line.trim()).find(Boolean);
+    if (versionResult.code === 0 && !versionResult.timedOut && versionText) {
+      report(true, "DevEco version", versionText.slice(0, 200));
+    } else {
+      report(false, "DevEco version", "`deveco --version` failed or timed out");
+    }
+    const acpResult = await captureCommand(discovered.command, ["acp", "--help"], {
+      timeoutMs: DOCTOR_CHECK_TIMEOUT_MS,
+      env: { ...scrubbedParentEnv(), PATH: childPath(discovered.command) }
+    });
+    const acpText = `${acpResult.stdout}
+${acpResult.stderr}`;
+    if (acpResult.code === 0 && !acpResult.timedOut && /acp|agent client protocol/i.test(acpText)) {
+      report(true, "ACP support", "`deveco acp --help` succeeded");
+    } else {
+      report(false, "ACP support", "`deveco acp --help` failed, timed out, or did not mention ACP");
+    }
+  } catch (error62) {
+    report(false, "DevEco Code", conciseMessage(error62, secrets));
+  }
+  const entry = fileURLToPath(import.meta.url);
+  const wrapper = path.resolve(path.dirname(entry), "..", "bin", "deveco-mcp");
+  try {
+    const entryInfo = await fs.stat(entry);
+    const entrySize = entryInfo.size;
+    const wrapperInfo = await fs.stat(wrapper);
+    const executable = process.platform === "win32" || (wrapperInfo.mode & 73) !== 0;
+    report(
+      entryInfo.isFile() && entrySize > 1e3 && wrapperInfo.isFile() && executable,
+      "Build artifacts and permissions",
+      `bundled server ${entrySize} bytes; wrapper ${executable ? "executable" : "not executable"}`
+    );
+  } catch (error62) {
+    report(false, "Build artifacts and permissions", conciseMessage(error62, secrets));
+  }
+  for (const manifestName of ["plugin.json", "mcp.json"]) {
+    const manifestPath = path.resolve(path.dirname(entry), "..", manifestName);
+    try {
+      const text = await fs.readFile(manifestPath, "utf8");
+      JSON.parse(text);
+    } catch (error62) {
+      if (error62?.code === "ENOENT") {
+        warn(manifestName, "not present in this installation layout");
+      } else {
+        report(false, manifestName, "missing or invalid JSON");
+      }
+    }
+  }
+  const startup = await checkMcpStartup(wrapper, secrets);
+  report(startup.ok, "MCP Server startup", startup.detail);
+  return !failed;
+}
 async function main() {
-  const provider = createProvider();
+  if (process.argv[2] === "doctor") {
+    const ok = await runDoctor();
+    process.exitCode = ok ? 0 : 1;
+    return;
+  }
+  assertNodeVersion();
+  const config2 = loadConfig();
+  const allowedRoots = await validateConfiguredRoots(config2.allowedRoots);
+  const secrets = collectSecretValues(process.env);
   const mcpServer = new McpServer({ name: SERVER_NAME, version: SERVER_VERSION });
   const shutdownController = new AbortController();
   const activeTasks = /* @__PURE__ */ new Set();
@@ -56113,17 +58412,38 @@ async function main() {
     },
     async (args, extra2) => {
       if (shuttingDown) return errorResult("DevEco subagent server is shutting down.");
+      if (activeTasks.size >= config2.maxConcurrency) {
+        return errorResult(
+          `DevEco subagent concurrency limit reached (${config2.maxConcurrency}). Wait for an active task to finish or raise SUBAGENT_DEVECO_MAX_CONCURRENCY.`
+        );
+      }
       const task = (async () => {
+        const report = progressReporter(extra2);
         const signal = AbortSignal.any([extra2.signal, shutdownController.signal]);
-        if (signal.aborted) return errorResult("DevEco subagent was cancelled before it started.");
+        await report("Validating workspace");
+        if (signal.aborted) {
+          return errorResult(
+            shuttingDown ? "DevEco subagent was cancelled because the MCP client disconnected." : "DevEco subagent was cancelled before it started."
+          );
+        }
         let cwd;
         try {
-          cwd = await resolveWorkspace(args, mcpServer, signal);
+          cwd = await resolveWorkspace(args, mcpServer, signal, allowedRoots);
         } catch (error62) {
-          return errorResult(conciseMessage(error62));
+          return errorResult(conciseMessage(error62, secrets));
         }
-        if (signal.aborted) return errorResult("DevEco subagent was cancelled before it started.");
-        return runOneShot(provider, args, cwd, signal);
+        if (signal.aborted) {
+          return errorResult(
+            shuttingDown ? "DevEco subagent was cancelled because the MCP client disconnected." : "DevEco subagent was cancelled before it started."
+          );
+        }
+        try {
+          return await runOneShot({ args, cwd, config: config2, secrets, signal, report });
+        } catch (error62) {
+          const safe = conciseMessage(error62, secrets);
+          logLine(`unexpected task failure: ${safe}`, secrets);
+          return errorResult(`DevEco subagent failed: ${safe}`);
+        }
       })();
       activeTasks.add(task);
       try {
@@ -56135,19 +58455,42 @@ async function main() {
   );
   const transport = new StdioServerTransport();
   await mcpServer.connect(transport);
-  const beginShutdown = () => {
+  const beginShutdown = (reason = "shutdown") => {
     if (shuttingDown) return;
     shuttingDown = true;
-    shutdownController.abort();
-    void Promise.allSettled([...activeTasks]).then(() => mcpServer.close()).catch(() => {
-    }).finally(() => process.exit(0));
+    shutdownController.abort(reason);
+    const forceShutdown = setTimeout(() => {
+      terminateAllManagedProcesses();
+      setTimeout(() => process.exit(0), 500);
+    }, 1e4);
+    forceShutdown.unref?.();
+    void Promise.allSettled([...activeTasks]).then(async () => {
+      clearTimeout(forceShutdown);
+      terminateAllManagedProcesses();
+      await mcpServer.close().catch(() => {
+      });
+      process.exit(0);
+    }).catch(() => process.exit(0));
   };
-  process.stdin.once("end", beginShutdown);
-  process.once("SIGTERM", beginShutdown);
-  process.once("SIGINT", beginShutdown);
+  process.stdin.once("end", () => beginShutdown("shutdown"));
+  process.stdin.once("close", () => beginShutdown("shutdown"));
+  process.stdout.on("error", (error62) => {
+    if (error62?.code === "EPIPE") beginShutdown("shutdown");
+  });
+  process.once("SIGTERM", () => beginShutdown("shutdown"));
+  process.once("SIGINT", () => beginShutdown("shutdown"));
+  process.on("uncaughtException", (error62) => {
+    logLine(`fatal exception: ${conciseMessage(error62, secrets)}`, secrets);
+    beginShutdown("shutdown");
+  });
+  process.on("unhandledRejection", (error62) => {
+    logLine(`unhandled rejection: ${conciseMessage(error62, secrets)}`, secrets);
+    beginShutdown("shutdown");
+  });
 }
 main().catch((error62) => {
-  process.stderr.write(`[${SERVER_NAME}] fatal: ${conciseMessage(error62)}
+  const secrets = collectSecretValues(process.env);
+  process.stderr.write(`[${SERVER_NAME}] fatal: ${conciseMessage(error62, secrets)}
 `);
   process.exit(1);
 });

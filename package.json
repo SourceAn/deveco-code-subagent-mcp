@@ -1,6 +1,6 @@
 {
   "name": "deveco-code-subagent-mcp",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "private": true,
   "description": "Host-agnostic stdio MCP server that delegates one-shot tasks to a local DevEco Code ACP subagent",
   "type": "module",
@@ -18,8 +18,12 @@
   },
   "scripts": {
     "build": "node scripts/build.mjs",
-    "test": "pnpm run build && node --test test/mcp-smoke.test.mjs",
-    "test:real": "pnpm run build && node test/real-deveco-smoke.mjs"
+    "doctor": "./bin/deveco-mcp doctor",
+    "test": "pnpm run build && node --test test/*.test.mjs",
+    "test:real": "pnpm run build && node test/real-deveco-smoke.mjs",
+    "mcp:install": "node scripts/manage.mjs install",
+    "mcp:update": "node scripts/manage.mjs update",
+    "mcp:uninstall": "node scripts/manage.mjs uninstall"
   },
   "dependencies": {
     "@deepseek-ai/dsh-subagent-acp": "0.3.0-rc.2",
