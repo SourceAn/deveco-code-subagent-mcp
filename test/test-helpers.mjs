@@ -13,7 +13,7 @@ export const root = fileURLToPath(new URL('..', import.meta.url))
 export const serverEntry = path.join(root, 'dist', 'server.mjs')
 export const wrapperEntry = path.join(root, 'bin', 'deveco-mcp')
 export const fakeAcpServer = path.join(root, 'test', 'fake-acp-server.mjs')
-export const SERVER_VERSION = '0.3.1'
+export const SERVER_VERSION = '0.3.2'
 
 export function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms))

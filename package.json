@@ -1,6 +1,6 @@
 {
   "name": "deveco-code-subagent-mcp",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "private": true,
   "description": "Host-agnostic stdio MCP server that delegates one-shot tasks to a local DevEco Code ACP subagent",
   "type": "module",

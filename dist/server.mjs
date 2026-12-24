@@ -57215,7 +57215,7 @@ var StdioServerTransport = class {
 
 // src/server.mjs
 var SERVER_NAME = "deveco";
-var SERVER_VERSION = "0.3.1";
+var SERVER_VERSION = "0.3.2";
 var DEFAULT_MODEL = "opencode-go/deepseek-v4.1-flash";
 var DEFAULT_MODEL_CONFIG = JSON.stringify({ model: DEFAULT_MODEL });
 var MIN_NODE_MAJOR = 22;

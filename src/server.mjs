@@ -14,7 +14,7 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { z } from 'zod'
 
 const SERVER_NAME = 'deveco'
-const SERVER_VERSION = '0.3.1'
+const SERVER_VERSION = '0.3.2'
 const DEFAULT_MODEL = 'opencode-go/deepseek-v4.1-flash'
 const DEFAULT_MODEL_CONFIG = JSON.stringify({ model: DEFAULT_MODEL })
 const MIN_NODE_MAJOR = 22

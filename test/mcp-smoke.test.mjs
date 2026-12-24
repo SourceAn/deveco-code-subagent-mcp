@@ -549,7 +549,7 @@ test('standalone package starts without package.json and through a symlink', { t
   assert.equal(pluginManifest.version, SERVER_VERSION)
 
   const sandbox = await makeSandbox('deveco-installed-')
-  const installedRoot = path.join(sandbox, 'installed 插件 with spaces', '0.3.1')
+  const installedRoot = path.join(sandbox, 'installed 插件 with spaces', '0.3.2')
   const workdir = path.join(sandbox, '工作目录 with spaces')
   await fs.mkdir(workdir, { recursive: true })
   await copyInstalledPackage(installedRoot, { wrapper: true })
@@ -612,7 +612,7 @@ test('doctor validates runtime, ACP, MCP startup, artifacts and redacts secrets'
     fakeCli,
     [
       '#!/bin/sh',
-      'if [ "$1" = "--version" ]; then echo "fake-deveco 0.3.1"; exit 0; fi',
+      'if [ "$1" = "--version" ]; then echo "fake-deveco 0.3.2"; exit 0; fi',
       'if [ "$1" = "acp" ] && [ "$2" = "--help" ]; then echo "ACP Agent Client Protocol"; exit 0; fi',
       'exit 2',
       '',
