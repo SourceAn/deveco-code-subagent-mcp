@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "deveco-code-subagent-mcp",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Expose local DevEco Code as an MCP subagent for any compatible Agent host.",
   "license": "MIT",
   "keywords": [

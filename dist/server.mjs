@@ -57215,7 +57215,9 @@ var StdioServerTransport = class {
 
 // src/server.mjs
 var SERVER_NAME = "deveco";
-var SERVER_VERSION = "0.3.0";
+var SERVER_VERSION = "0.3.1";
+var DEFAULT_MODEL = "opencode-go/deepseek-v4.1-flash";
+var DEFAULT_MODEL_CONFIG = JSON.stringify({ model: DEFAULT_MODEL });
 var MIN_NODE_MAJOR = 22;
 var MAX_TIMER_MS = 2147483647;
 var MAX_CONCURRENCY = 1e3;
@@ -57291,7 +57293,7 @@ function parseJsonArrayEnv(name, fallback) {
 }
 function parseModelConfig() {
   const raw = process.env.DEVECO_CONFIG_CONTENT;
-  if (raw === void 0 || raw.trim() === "") return void 0;
+  if (raw === void 0 || raw.trim() === "") return DEFAULT_MODEL_CONFIG;
   let value;
   try {
     value = JSON.parse(raw);
@@ -58089,7 +58091,7 @@ ${telemetry.tail}`.toLowerCase();
     return "DevEco Code is not signed in or authentication failed. Sign in with DevEco Code locally, then retry.";
   }
   if (/unknown model|model[^\n]*(?:not found|unavailable|unsupported|does not exist)|no available model/.test(context)) {
-    return "The configured DevEco model is unavailable. Run `deveco models` and update DEVECO_CONFIG_CONTENT, or unset it to inherit DevEco Code defaults.";
+    return `The configured DevEco model is unavailable. The plugin default is ${DEFAULT_MODEL}; run \`deveco models\` and update DEVECO_CONFIG_CONTENT with an available model.`;
   }
   if (/eacces|eperm|permission denied|access denied/.test(context)) {
     return "Permission was denied while starting or running DevEco Code. Check executable and workspace permissions, or adjust the ACP permission policy.";
@@ -58214,7 +58216,7 @@ async function runOneShot({ args, cwd, config: config2, secrets, signal, report 
     const text = outputText(result.output);
     if (text.trim() === "") {
       return errorResult(
-        "DevEco completed without returning assistant text. The selected model or its provider may have failed before producing output. Check DevEco Code sign-in, model availability, provider quota or billing, and network access; run `deveco models` and set DEVECO_CONFIG_CONTENT to a working model if needed."
+        `DevEco completed without returning assistant text. The selected model (plugin default: ${DEFAULT_MODEL}) or its provider may have failed before producing output. Check DevEco Code sign-in, model availability, provider quota or billing, and network access; run \`deveco models\` and set DEVECO_CONFIG_CONTENT to a working model if needed.`
       );
     }
     const outputBytes = Buffer.byteLength(text, "utf8");

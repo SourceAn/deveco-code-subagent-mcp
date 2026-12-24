@@ -25,7 +25,7 @@ Codex / Claude Code / OpenCode / Pi / DeepSeek Harness / 其他 MCP 宿主
 
 - Node.js 22 或更新版本。wrapper 会自动搜索 PATH、npm 全局目录、Homebrew、nvm、Volta、fnm、Bun、asdf、mise、nodenv 及常见用户安装目录
 - 已安装 DevEco Code 并完成登录，`deveco --version` 与 `deveco acp --help` 可用
-- 默认继承 DevEco Code 自身的模型与认证配置，不要求在 MCP 配置中重复填写认证信息
+- 默认使用 OpenCode Go 的 `opencode-go/deepseek-v4.1-flash`，认证沿用 DevEco Code 自身的登录与本地凭据，不要求在 MCP 配置中重复填写 API Key 或令牌
 - 从源码构建或运行测试需要 pnpm；直接运行仓库中已构建的 `dist/server.mjs` 不需要 pnpm
 
 ## 快速安装
@@ -193,7 +193,7 @@ DSH 中的工具名为 `mcp__deveco__subagent_deveco`。`@deepseek-ai/dsh-mcp-cl
 | `SUBAGENT_NODE_COMMAND` | 未设置 | 显式指定 Node.js 可执行文件；未设置时自动发现。不存在的路径、不可执行文件或低于 22 的版本会明确报错 |
 | `SUBAGENT_DEVECO_COMMAND` | 未设置 | 显式指定 DevEco Code 可执行文件；未设置时自动发现 PATH、npm 全局目录、Homebrew、常见用户目录及桌面应用目录 |
 | `SUBAGENT_DEVECO_ARGS_JSON` | `["acp"]` | DevEco 启动参数的 JSON 字符串数组 |
-| `DEVECO_CONFIG_CONTENT` | 未设置 | 传给 DevEco 的 JSON 对象配置；未设置时继承 DevEco Code 自身模型与认证配置，不存在硬编码默认模型 |
+| `DEVECO_CONFIG_CONTENT` | `{"model":"opencode-go/deepseek-v4.1-flash"}` | 传给 DevEco 的 JSON 对象配置；未设置或为空白时使用默认模型，显式设置时整体覆盖默认配置 |
 | `SUBAGENT_DEVECO_PERMISSION` | `reject` | ACP 权限请求策略：`reject` 或 `allow` |
 | `SUBAGENT_DEVECO_ALLOWED_ROOTS` | `[]` | 工作目录白名单，JSON 字符串数组，元素必须是绝对目录路径；支持 `~` 展开。空数组表示不启用白名单过滤。校验前会对条目与 `cwd` 执行 `realpath` |
 | `SUBAGENT_DEVECO_STARTUP_TIMEOUT_MS` | `30000` | ACP 启动超时，正整数毫秒 |
@@ -205,15 +205,17 @@ DSH 中的工具名为 `mcp__deveco__subagent_deveco`。`@deepseek-ai/dsh-mcp-cl
 
 ## 模型与认证
 
-本插件不保存模型和认证信息，也不硬编码默认模型。未设置 `DEVECO_CONFIG_CONTENT` 时，DevEco Code 使用自身已登录账号、默认模型和本地配置。
+本插件默认把 `{"model":"opencode-go/deepseek-v4.1-flash"}` 作为 `DEVECO_CONFIG_CONTENT` 传给 DevEco Code，让子代理默认走 OpenCode Go 的 `opencode-go/deepseek-v4.1-flash`。插件本身不保存任何模型提供方的 API Key、Token 或账号凭据，认证仍由 DevEco Code 使用自身已登录账号和本地配置完成。
 
-如果 DevEco 正常结束却没有返回助手文本，或提示模型不可用，常见原因是当前模型无权限、余额不足、网络失败或未登录。先用 `deveco models` 查看可用模型，再在宿主对应 MCP 条目的环境变量中设置：
+如需切换模型，在宿主对应 MCP 条目的环境变量中显式设置 `DEVECO_CONFIG_CONTENT`：
 
 ```bash
 DEVECO_CONFIG_CONTENT='{"model":"<model-id>"}'
 ```
 
-`DEVECO_CONFIG_CONTENT` 的值必须是 JSON 对象。删除该变量即可恢复继承 DevEco Code 默认配置。不要把账号令牌写入公开配置或 README。
+`DEVECO_CONFIG_CONTENT` 必须是 JSON 对象；显式值会整体替换默认配置，不再与默认值合并，因此请同时保留你需要的其他字段。删除该变量或设为空字符串即可恢复默认的 `opencode-go/deepseek-v4.1-flash`。不要把账号令牌写入公开配置或 README。
+
+如果 DevEco 正常结束却没有返回助手文本，或提示模型不可用，常见原因是当前账号无该模型权限、OpenCode Go 余额或额度不足、网络失败或 DevEco Code 未登录。先确认 DevEco Code 的登录与网络正常，再用 `deveco models` 查看当前可用模型，并按需覆盖默认模型。
 
 ## 安全边界
 
@@ -238,7 +240,7 @@ wrapper 会自动搜索 PATH、npm 全局目录、Homebrew、nvm、Volta、fnm�
 
 **DevEco 返回空响应**
 
-先确认 DevEco Code 已登录且网络正常，再运行 `deveco models`。若默认模型不可用或余额不足，用 `DEVECO_CONFIG_CONTENT` 指定可用模型。
+先确认 DevEco Code 已登录且网络正常，再运行 `deveco models`。默认模型为 `opencode-go/deepseek-v4.1-flash`；若当前账号不可用或余额不足，用 `DEVECO_CONFIG_CONTENT` 指定其他可用模型。
 
 **存在多个 MCP roots**
 
@@ -261,7 +263,7 @@ wrapper 会自动搜索 PATH、npm 全局目录、Homebrew、nvm、Volta、fnm�
 | 目标 | 验证状态 | 说明 |
 | --- | --- | --- |
 | MCP 核心协议（initialize、tools/list、tools/call、取消、进度） | 模拟测试通过 | 使用假 ACP 进程覆盖协议与异常场景 |
-| 真实 DevEco Code ACP 调用 | 已实际验证 | 在独立临时工作区使用可用模型完成真实烟测；本机默认模型曾因提供方余额不足返回空文本 |
+| 真实 DevEco Code ACP 调用 | 已实际验证 | 在独立临时工作区使用默认模型 `opencode-go/deepseek-v4.1-flash` 完成真实烟测 |
 | OpenCode v2.6.7 | 已实际验证 | 真实端到端调用成功触发 `tools.deveco.subagent_deveco` |
 | Codex CLI 0.180.0 | 已实际验证（仅配置管理） | 真实 CLI 的 install/update/uninstall 验证通过；完整模型对话触发 MCP 尚未验证 |
 | Claude Code 2.1.357 | 已实际验证（仅配置管理） | 真实 CLI 的用户级配置管理验证通过；完整模型对话触发 MCP 尚未验证 |
@@ -277,11 +279,13 @@ wrapper 会自动搜索 PATH、npm 全局目录、Homebrew、nvm、Volta、fnm�
 pnpm install --frozen-lockfile
 pnpm build
 pnpm test
-DEVECO_CONFIG_CONTENT='{"model":"<model-id>"}' pnpm test:real
+pnpm test:real
 ./bin/deveco-mcp doctor
 ```
 
 `pnpm test` 会重新构建并运行自动化测试，覆盖 MCP initialize、tools/list、tools/call、非法工作目录、带空格与中文路径、缺失 Node.js、缺失 DevEco、不完整 PATH、任务超时、主动取消、并发限制、子进程异常退出、客户端断开、敏感环境变量过滤、空响应、独立安装包启动、不含 `package.json` 的插件缓存启动、符号链接启动与长时间运行后的资源回收。其中 ACP 子进程由测试替身模拟。`pnpm test:real` 会在独立临时工作目录中调用本机真实 DevEco Code，不使用真实业务项目。
+
+如需用其他模型执行真实烟测，可在命令前设置 `DEVECO_CONFIG_CONTENT='{"model":"<model-id>"}'`。
 
 ## 许可证
 
